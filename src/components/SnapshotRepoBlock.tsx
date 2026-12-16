@@ -2,16 +2,16 @@ import { Tabs, CodeTabItem } from './docs/Tabs.tsx';
 
 export default function SnapshotRepoBlock() {
   const maven = `<repository>
-  <id>ossrh-snapshots</id>
-  <url>https://s01.oss.sonatype.org/content/repositories/snapshots/</url>
+  <id>maven-snapshots</id>
+  <url>https://central.sonatype.com/repository/maven-snapshots/</url>
 </repository>`;
 
   const groovy = `maven {
-    url = "https://s01.oss.sonatype.org/content/repositories/snapshots/"
+    url = "https://central.sonatype.com/repository/maven-snapshots/"
 }`;
 
   const kotlin = `maven {
-    url = uri("https://s01.oss.sonatype.org/content/repositories/snapshots/")
+    url = uri("https://central.sonatype.com/repository/maven-snapshots/")
 }`;
 
   return (
