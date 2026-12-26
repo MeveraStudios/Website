@@ -43,12 +43,12 @@ const mdProcessor = unified()
     .use(rehypeSlug)
     .use(rehypeStringify, { allowDangerousHtml: true });
 
+// Fenced code comes first so its own `import` lines are matched as code and kept.
+const FENCE_OR_SYNTAX =
+    /^[ \t]*(`{3,}|~{3,})[^\n]*\n[\s\S]*?^[ \t]*\1[ \t]*$|^(?:import|export)\s.*$|^:::(?:\w.*|\s*)$/gm;
+
 async function mdToHtml(source: string): Promise<string> {
-    const cleaned = source
-        .replace(/^import\s.*$/gm, '')
-        .replace(/^export\s.*$/gm, '')
-        .replace(/^:::\w.*$/gm, '')
-        .replace(/^:::\s*$/gm, '');
+    const cleaned = source.replace(FENCE_OR_SYNTAX, (match, fence) => (fence ? match : ''));
     const file = await mdProcessor.process(cleaned);
     return String(file);
 }
@@ -62,20 +62,25 @@ function rewriteHead(
     const description = escapeHtml(opts.description);
     const url = escapeHtml(opts.url);
 
-    html = html.replace(/<title>.*?<\/title>/, `<title>${title}</title>`);
-    html = html.replace(/(<link rel="canonical" href=")[^"]*(")/, `$1${url}$2`);
-    html = html.replace(/(<meta property="og:url" content=")[^"]*(")/, `$1${url}$2`);
-    html = html.replace(/(<meta property="og:title" content=")[^"]*(")/, `$1${title}$2`);
-    html = html.replace(/(<meta name="twitter:title" content=")[^"]*(")/, `$1${title}$2`);
+    html = html.replace(/<title>.*?<\/title>/, () => `<title>${title}</title>`);
+    html = html.replace(/(<link rel="canonical" href=")[^"]*(")/, (_, open, close) => `${open}${url}${close}`);
+    html = html.replace(/(<meta property="og:url" content=")[^"]*(")/, (_, open, close) => `${open}${url}${close}`);
+    html = html.replace(/(<meta property="og:title" content=")[^"]*(")/, (_, open, close) => `${open}${title}${close}`);
+    html = html.replace(/(<meta name="twitter:title" content=")[^"]*(")/, (_, open, close) => `${open}${title}${close}`);
     if (opts.type) {
-        html = html.replace(/(<meta property="og:type" content=")[^"]*(")/, `$1${opts.type}$2`);
+        html = html.replace(/(<meta property="og:type" content=")[^"]*(")/, (_, open, close) => `${open}${opts.type}${close}`);
     }
     if (opts.description) {
-        html = html.replace(/(<meta name="description" content=")[^"]*(")/, `$1${description}$2`);
-        html = html.replace(/(<meta property="og:description" content=")[^"]*(")/, `$1${description}$2`);
-        html = html.replace(/(<meta name="twitter:description" content=")[^"]*(")/, `$1${description}$2`);
+        html = html.replace(/(<meta name="description" content=")[^"]*(")/, (_, open, close) => `${open}${description}${close}`);
+        html = html.replace(/(<meta property="og:description" content=")[^"]*(")/, (_, open, close) => `${open}${description}${close}`);
+        html = html.replace(/(<meta name="twitter:description" content=")[^"]*(")/, (_, open, close) => `${open}${description}${close}`);
     }
     return html;
+}
+
+/** JSON safe to embed in a <script>: a literal "</script>" would end the tag early. */
+function toInlineJson(value: unknown): string {
+    return JSON.stringify(value).replace(/</g, '\\u003c');
 }
 
 function escapeHtml(s: string): string {
@@ -221,16 +226,18 @@ async function prerender() {
 
                 // Inject prerendered data before </head>
                 const injectScript =
-                    `\n<script type="application/ld+json">${JSON.stringify(articleLd)}</script>` +
-                    `\n<script>window.__INITIAL_DATA__ = ${JSON.stringify(docData)}<\/script>`;
-                html = html.replace('</head>', `${injectScript}</head>`);
+                    `\n<script type="application/ld+json">${toInlineJson(articleLd)}</script>` +
+                    `\n<script>window.__INITIAL_DATA__ = ${toInlineJson(docData)}<\/script>`;
+                // Replacer functions, not strings: docs contain "$`" and "$&", which
+                // String.replace would expand into chunks of the page.
+                html = html.replace('</head>', () => `${injectScript}</head>`);
 
                 // Crawler-visible content: the rendered article sits in the app
                 // root until the SPA bundle mounts and replaces it.
                 const contentHtml = await mdToHtml(docData.content || '');
                 html = html.replace(
                     '<div id="root"></div>',
-                    `<div id="root"><main><article><h1>${escapeHtml(title)}</h1>\n${contentHtml}</article></main></div>`
+                    () => `<div id="root"><main><article><h1>${escapeHtml(title)}</h1>\n${contentHtml}</article></main></div>`
                 );
 
                 writeFileSync(join(outDir, 'index.html'), html);

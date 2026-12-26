@@ -5,7 +5,7 @@
  * generated at build time by scripts/precompile-docs.ts
  */
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import type { DocCategory, DocFile, DocProject, DocVersion, TocItem, Header } from '@/types/docs';
 import { buildHeaderTree, flattenHeaderTree } from './utils';
 
@@ -23,6 +23,8 @@ interface SearchDoc {
   project: string;
   projectId: string;
   version: string;
+  /** Whether this entry belongs to its project's default version. */
+  latest: boolean;
   category: string;
   slug: string;
 }
@@ -72,61 +74,30 @@ let searchIndexLoadPromise: Promise<SearchDoc[]> | null = null;
 
 // Cached navigation data
 let cachedDocsNavData: CachedDocsNavData | null = null;
-let isNavLoading = false;
-let navLoadPromise: Promise<void> | null = null;
-const listeners: Array<() => void> = [];
+let navLoadPromise: Promise<CachedDocsNavData> | null = null;
 
 /**
- * Subscribe to data loading events
- */
-function subscribe(callback: () => void) {
-  listeners.push(callback);
-  return () => {
-    const index = listeners.indexOf(callback);
-    if (index > -1) {
-      listeners.splice(index, 1);
-    }
-  };
-}
-
-/**
- * Notify all subscribers that data has loaded
- */
-function notifySubscribers() {
-  listeners.forEach(callback => callback());
-}
-
-/**
- * Load lightweight precompiled documentation navigation data
+ * Load lightweight precompiled documentation navigation data. Rejects on
+ * failure without caching it, so the next call tries again.
  */
 async function loadDocsNavData(): Promise<CachedDocsNavData> {
   if (cachedDocsNavData) return cachedDocsNavData;
 
-  if (isNavLoading && navLoadPromise) {
-    await navLoadPromise;
-    return cachedDocsNavData!;
-  }
-
-  isNavLoading = true;
-  navLoadPromise = (async () => {
+  navLoadPromise ??= (async () => {
     try {
       const response = await fetch('/docs-nav.json');
       if (!response.ok) {
         throw new Error(`Failed to load docs nav data: ${response.statusText}`);
       }
-      cachedDocsNavData = await response.json();
-      notifySubscribers();
-    } catch (error) {
-      console.error('Error loading navigation data:', error);
-      cachedDocsNavData = { projects: [] };
-      notifySubscribers();
+      const data: CachedDocsNavData = await response.json();
+      cachedDocsNavData = data;
+      return data;
     } finally {
-      isNavLoading = false;
+      navLoadPromise = null;
     }
   })();
 
-  await navLoadPromise;
-  return cachedDocsNavData!;
+  return navLoadPromise;
 }
 
 /**
@@ -159,31 +130,37 @@ export async function fetchDocContent(projectId: string, version: string, catego
  * React hook to use documentation navigation data
  */
 export function useDocs() {
-  const [projects, setProjects] = useState<DocProject[]>(() => {
-    return cachedDocsNavData?.projects || [];
-  });
+  const [projects, setProjects] = useState<DocProject[]>(() => cachedDocsNavData?.projects || []);
   const [isLoaded, setIsLoaded] = useState(() => cachedDocsNavData !== null);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
-    if (cachedDocsNavData) {
-      setProjects(cachedDocsNavData.projects);
-      setIsLoaded(true);
-      return;
-    }
+    let isMounted = true;
 
-    const unsubscribe = subscribe(() => {
-      if (cachedDocsNavData) {
-        setProjects(cachedDocsNavData.projects);
+    loadDocsNavData().then(
+      data => {
+        if (!isMounted) return;
+        setProjects(data.projects);
         setIsLoaded(true);
-      }
-    });
+      },
+      error => {
+        console.error('Error loading navigation data:', error);
+        if (isMounted) setLoadFailed(true);
+      },
+    );
 
-    loadDocsNavData().catch(console.error);
+    return () => {
+      isMounted = false;
+    };
+  }, [attempt]);
 
-    return unsubscribe;
+  const retry = useCallback(() => {
+    setLoadFailed(false);
+    setAttempt(n => n + 1);
   }, []);
 
-  return { projects, isLoaded };
+  return { projects, isLoaded, loadFailed, retry };
 }
 
 /**
@@ -206,6 +183,7 @@ export function useDocContent(projectId: string, version: string, category: stri
     return null;
   });
   const [isLoading, setIsLoading] = useState(doc === null);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     if (!projectId || !version || !slug) return;
@@ -230,9 +208,11 @@ export function useDocContent(projectId: string, version: string, category: stri
     return () => {
       isMounted = false;
     };
-  }, [projectId, version, category, slug]);
+  }, [projectId, version, category, slug, attempt]);
 
-  return { doc, isLoading };
+  const retry = useCallback(() => setAttempt(n => n + 1), []);
+
+  return { doc, isLoading, retry };
 }
 
 /**
@@ -352,7 +332,7 @@ function buildFlexIndex(docs: SearchDoc[]) {
     document: {
       id: 'id',
       index: ['title', 'slug', 'category', 'project', 'projectId', 'version', 'content'],
-      store: ['title', 'content', 'href', 'project', 'projectId', 'version', 'category', 'slug'],
+      store: ['title', 'content', 'href', 'project', 'projectId', 'version', 'latest', 'category', 'slug'],
     },
   });
   docs.forEach(d => idx.add(d));
@@ -367,6 +347,7 @@ function tokenizeSearchQuery(query: string): string[] {
   return normalizeSearchQuery(query).split(/\s+/).filter(Boolean);
 }
 
+/** Rejects on failure without caching it, so the next search tries again. */
 export async function fetchSearchIndex(): Promise<SearchDoc[]> {
   if (searchIndexCache) return searchIndexCache;
   if (searchIndexLoadPromise) return searchIndexLoadPromise;
@@ -381,11 +362,6 @@ export async function fetchSearchIndex(): Promise<SearchDoc[]> {
       const raw = (await res.json()) as Omit<SearchDoc, 'id'>[];
       searchIndexCache = raw.map((d, i) => ({ ...d, id: i }));
       flexIndex = buildFlexIndex(searchIndexCache);
-      return searchIndexCache;
-    } catch (e) {
-      console.error('Failed to load search index', e);
-      searchIndexCache = [];
-      flexIndex = null;
       return searchIndexCache;
     } finally {
       searchIndexLoadPromise = null;
@@ -419,18 +395,27 @@ function buildExcerpt(content: string, query: string, radius = 80): string {
   return (prefix + content.slice(start, end).replace(/[#*`]/g, '').trim() + suffix);
 }
 
-function searchFlexIndex(query: string, limit: number): EnrichedHit[] {
-  if (!flexIndex) return [];
-  return flexIndex.search(query, { limit, enrich: true, suggest: true }) as unknown as EnrichedHit[];
+/**
+ * Returns every hit: FlexSearch applies its limit before we can filter by
+ * project, so limiting here would let other projects crowd out the active one.
+ */
+function searchFlexIndex(query: string): EnrichedHit[] {
+  if (!flexIndex || !searchIndexCache) return [];
+  return flexIndex.search(query, { limit: searchIndexCache.length, enrich: true, suggest: true }) as unknown as EnrichedHit[];
 }
 
-function mergeSearchHits(hits: EnrichedHit[], limit: number, query: string) {
+function mergeSearchHits(
+  hits: EnrichedHit[],
+  limit: number,
+  query: string,
+  inScope: (doc: SearchDoc) => boolean,
+) {
   const seen = new Set<number>();
   const results: { title: string; excerpt: string; href: string; project: string; projectId: string }[] = [];
 
   for (const bucket of hits) {
     for (const item of bucket.result) {
-      if (seen.has(item.id)) continue;
+      if (seen.has(item.id) || !inScope(item.doc)) continue;
       seen.add(item.id);
       const doc = item.doc;
       results.push({
@@ -447,25 +432,29 @@ function mergeSearchHits(hits: EnrichedHit[], limit: number, query: string) {
   return results;
 }
 
-export async function searchDocs(query: string, projectId?: string) {
+/**
+ * Search the docs. Inside a project only the version being read is searched;
+ * everywhere else each project contributes its default version.
+ */
+export async function searchDocs(query: string, projectId?: string, version?: string) {
   const docs = await fetchSearchIndex();
   const normalizedQuery = normalizeSearchQuery(query);
   if (!docs.length || !flexIndex || !normalizedQuery) return [];
 
   const limit = 20;
-  const primaryHits = searchFlexIndex(normalizedQuery, limit);
-  let results = mergeSearchHits(primaryHits, limit, normalizedQuery);
+  const hasVersion = docs.some(d => d.projectId === projectId && d.version === version);
+  const inScope = (doc: SearchDoc) =>
+    (!projectId || doc.projectId === projectId) &&
+    (hasVersion ? doc.version === version : doc.latest);
+
+  let results = mergeSearchHits(searchFlexIndex(normalizedQuery), limit, normalizedQuery, inScope);
 
   if (!results.length) {
     const terms = tokenizeSearchQuery(normalizedQuery);
     for (const term of terms) {
-      results = mergeSearchHits(searchFlexIndex(term, limit), limit, term);
+      results = mergeSearchHits(searchFlexIndex(term), limit, term, inScope);
       if (results.length) break;
     }
-  }
-
-  if (projectId) {
-    results = results.filter(r => r.projectId === projectId);
   }
 
   return results;
@@ -493,5 +482,6 @@ export function getDocNavigation(
  * Call this early in your app to ensure data is available
  */
 export async function preloadDocs(): Promise<void> {
-  await loadDocsNavData();
+  // A failure here is retried and reported by useDocs().
+  await loadDocsNavData().catch(() => {});
 }

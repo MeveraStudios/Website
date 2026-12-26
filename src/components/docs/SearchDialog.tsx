@@ -62,10 +62,13 @@ const sharedOpenRef = { current: false };
 
 export function SearchDialog({
   projectId,
+  version,
   open: controlledOpen,
   onOpenChange,
 }: {
   projectId?: string;
+  /** Version being read — search stays inside it. */
+  version?: string;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
 }) {
@@ -159,7 +162,7 @@ export function SearchDialog({
       abortRef.current = controller;
 
       try {
-        const searchResults = await searchDocs(query, projectId);
+        const searchResults = await searchDocs(query, projectId, version);
         if (!controller.signal.aborted) {
           setResults(searchResults);
           setSelectedIndex(0);
@@ -178,7 +181,7 @@ export function SearchDialog({
     return () => {
       clearTimeout(timer);
     };
-  }, [query, projectId]);
+  }, [query, projectId, version]);
 
   const handleSelect = useCallback((result: SearchResult) => {
     addRecentSearch(projectId, result.title, result.href);
@@ -190,6 +193,11 @@ export function SearchDialog({
     navigate(href);
     setOpen(false);
   }, [navigate, setOpen]);
+
+  // Keep the keyboard selection visible
+  useEffect(() => {
+    document.getElementById(`search-result-${selectedIndex}`)?.scrollIntoView({ block: 'nearest' });
+  }, [selectedIndex, results]);
 
   // Keyboard navigation
   const handleKeyDown = useCallback((e: React.KeyboardEvent) => {
@@ -355,7 +363,7 @@ export function SearchDialog({
                 </ul>
               </div>
             ) : results.length > 0 ? (
-              <ScrollArea className="max-h-[60vh]">
+              <ScrollArea className="[&>[data-slot=scroll-area-viewport]]:max-h-[60vh]">
                 <ul
                   id="search-results-listbox"
                   role="listbox"
