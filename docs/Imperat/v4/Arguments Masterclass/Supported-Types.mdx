@@ -131,7 +131,7 @@ public void find(PLATFORMSOURCE source, @Named("target") Either<Integer, String>
 :::info{label="Since 4.1.0"}
 Each side of `Either` reads as many input tokens as its own type needs, and a failed attempt consumes nothing. So a three-token type such as a position can be one side.
 
-Value flags typed as `Either`, and tab completion after a multi-token `Either`, still count one token.
+Brigadier accepts every length. Value flags typed as `Either`, and Imperat's own tab completion after a multi-token `Either`, still count one token.
 
 `EitherArgument` now extends `ArgumentType` instead of `SimpleArgumentType`, so `EitherArgument#parse(context, argument, String)` no longer exists.
 :::
@@ -169,6 +169,10 @@ public void ban(PLATFORMSOURCE source, @Named("players") List<String> players) {
 `/ban Alice Bob Charlie` → `players` = `["Alice", "Bob", "Charlie"]`
 
 ## Array Types
+
+:::info{label="Since 4.1.0"}
+Primitive arrays such as `int[]` are supported. In earlier versions they threw `ClassCastException`.
+:::
 
 Array parameters work identically to collections — they consume multiple arguments greedily.
 :::info

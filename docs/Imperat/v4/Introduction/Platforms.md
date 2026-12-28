@@ -15,7 +15,7 @@ Imperat supports various platforms as shown in the table below:
 | imperat-velocity  | Velocity                       | 3.5.0                       |
 | imperat-minestom  | Minestom                       | 1.21.11                     |
 | imperat-jda       | JDA (Java Discord API)         | 6.1.1                       |
-| imperat-hytale    | Hytale Game                    | 0.5.6                       |
+| imperat-hytale    | Hytale Game                    | 0.8.3                       |
 | imperat-cli       | Any OS / Console               | Any version                 |
 
 
@@ -31,7 +31,7 @@ as shown in the table below:
 | imperat-bungee     | `BungeeImperat`               | `BungeeCommandSource`              |
 | imperat-velocity   | `VelocityImperat`             | `VelocityCommandSource`            |
 | imperat-minestom   | `MinestomImperat`             | `MinestomCommandSource`            |
-| imperat-jda        | `JDAImperat`                  | `JDACommandSource`                 |
+| imperat-jda        | `JdaImperat`                  | `JdaCommandSource`                 |
 | imperat-hytale     | `HytaleImperat`               | `HytaleCommandSource`              |
 | imperat-cli        | `CommandLineImperat`          | `ConsoleCommandSource`             |
 

@@ -94,6 +94,10 @@ This uses Imperat's built-in text renderer and sends the result with `reply(...)
 
 Important: help is permission-aware by default. Commands the source cannot use are filtered out automatically.
 
+:::info{label="Since 4.1.0"}
+This includes subcommands blocked by a parent command's `@Permission`.
+:::
+
 ---
 
 ## Step 3: Control What Gets Included With `HelpQuery`
