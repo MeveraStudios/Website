@@ -19,7 +19,7 @@ The dev/build scripts already chain `precompile`; only run it standalone when re
 ## Architecture
 
 ### Build-time doc pipeline
-`scripts/precompile-docs.ts` walks `docs/<Project>/<Version>/<Category>/<Doc>.(md|mdx)` (every project must have at least one `vN` version subfolder), parses frontmatter, reads each folder's `_category_.yml`, and emits static JSON into `public/` for runtime fetch. Projects are declared in `src/data/projects.json`; the script respects that order. The highest-numbered `vN` is the project's default ("latest") version. Per-doc content lands at `public/docs-content/<project>/<version>/<slug>.json`. The search index includes only the latest version of each project to avoid duplicate hits when versions share content.
+`scripts/precompile-docs.ts` walks `docs/<Project>/<Version>/<Category>/<Doc>.(md|mdx)` (every project must have at least one `vN` version subfolder), parses frontmatter, reads each folder's `_category_.yml`, and emits static JSON into `public/` for runtime fetch. Projects are declared in `src/data/projects.json`; the script respects that order. The highest-numbered `vN` is the project's default ("latest") version. Per-doc content lands at `public/docs-content/<project>/<version>/<slug>.json`. The search index covers every version; `searchDocs` limits results to the version being read (or each project's latest outside a project). `scripts/resolve-doc-links.ts` turns relative and short doc links into canonical URLs and warns about broken ones.
 
 ### Runtime
 - `src/main.tsx` → `src/App.tsx` sets up `BrowserRouter` with routes:
@@ -53,7 +53,7 @@ The dev/build scripts already chain `precompile`; only run it standalone when re
 - Each project has at least one `vN` folder (e.g. `v1`, `v4`). Imperat carries `v3` and `v4`; other projects currently have `v1`. Highest `vN` is the latest.
 - Every category folder needs a `_category_.yml` (`label`, `order`, `collapsed`).
 - Every doc needs frontmatter: `title`, `description`, `order`.
-- **Cross-doc links** can be written as `/docs/<Project>/<File>` (the renderer auto-injects the active version) or fully versioned as `/docs/<Project>/<vN>/<File>`. Relative paths do not resolve after flattening.
+- **Cross-doc links** can be written as `/docs/<Project>/<File>` (the renderer auto-injects the active version) or fully versioned as `/docs/<Project>/<vN>/<File>`. Paths relative to the source file (`../Features/Guilds`) also work; `precompile` resolves them and warns about broken links.
 - Prefer admonitions over bold-text warnings.
 - Lotus authoritative source lives at `D:\Projects 2025\Lotus\docs\*.md` — mirror from there when updating Lotus docs.
 

@@ -17,12 +17,13 @@ import { CodeBlock } from './CodeBlock';
 import { parseCodeMeta } from './parseCodeMeta';
 import { Admonition } from './Admonition';
 import { SmartImg } from './SmartImg';
+import { DocHeading, DocLink } from './DocElements';
 import { MermaidDiagram } from '@lightenna/react-mermaid-diagram';
 import { Tabs as TabsComponent, TabItem as TabItemComponent } from './Tabs.tsx';
 import LatestVersionBlockComponent from '@/components/LatestVersionBlock';
 import SnapshotRepoBlockComponent from '@/components/SnapshotRepoBlock';
 import ShadingBlockComponent from '@/components/ShadingBlock';
-import { cn, slugify, rehypeHeadingIds } from '@/lib/utils';
+import { cn, rehypeHeadingIds } from '@/lib/utils';
 import '@/styles/admonitions.css';
 import '@/styles/code-theme.css';
 import '@/styles/tabs.css';
@@ -34,63 +35,6 @@ interface MarkdownRendererProps {
   projectId?: string;
   /** Active version — injected into rewritten cross-doc links. */
   version?: string;
-}
-
-/**
- * If `href` points at the same project's docs without a version segment,
- * inject the active version. Authors keep writing `/docs/Imperat/foo` and
- * we make sure they land on `/docs/Imperat/v4/foo`.
- */
-function rewriteDocHref(href: string | undefined, projectId?: string, version?: string): string | undefined {
-  if (!href || !projectId || !version) return href;
-
-  if (!href.startsWith('/docs/')) {
-    if (href.startsWith('http') || href.startsWith('#') || href.startsWith('mailto:')) return href;
-    try {
-      const resolved = new URL(href, window.location.href);
-      href = resolved.pathname + resolved.hash;
-    } catch {
-      return href;
-    }
-  }
-
-  const parts = href.split('#');
-  const pathPart = parts[0];
-  const hashPart = parts[1] !== undefined ? `#${parts[1]}` : '';
-
-  const segments = pathPart.split('/').filter(Boolean);
-  if (segments.length < 2) return href;
-  if (segments[1] !== projectId) return href;
-
-  if (segments.length >= 3 && /^v\d+$/i.test(segments[2])) return href;
-
-  const rest = segments.slice(2).join('/');
-  return rest
-    ? `/docs/${projectId}/${version}/${rest}${hashPart}`
-    : `/docs/${projectId}/${version}${hashPart}`;
-}
-
-// ─── Heading (pure presentational — reads `id` prop from rehype plugin) ───────
-
-function Heading({ level, id, children }: { level: 1|2|3|4|5|6; id?: string; children: React.ReactNode }) {
-  const text = typeof children === 'string' ? children : String(children);
-  const slug = id || slugify(text);
-  const Tag = `h${level}` as const;
-
-  return (
-    <Tag id={slug} className="group scroll-mt-20">
-      <a
-        href={`#${slug}`}
-        className="no-underline hover:no-underline"
-        aria-label={`Link to ${text}`}
-      >
-        {children}
-        <span className="ml-2 opacity-0 group-hover:opacity-50 transition-opacity text-muted-foreground">
-          #
-        </span>
-      </a>
-    </Tag>
-  );
 }
 
 // ─── Component map factory — needs projectId/version for link rewriting. ─────
@@ -124,12 +68,12 @@ function buildComponents(projectId?: string, version?: string) {
     );
   },
 
-  h1: ({ id, children }: any) => <Heading level={1} id={id}>{children}</Heading>,
-  h2: ({ id, children }: any) => <Heading level={2} id={id}>{children}</Heading>,
-  h3: ({ id, children }: any) => <Heading level={3} id={id}>{children}</Heading>,
-  h4: ({ id, children }: any) => <Heading level={4} id={id}>{children}</Heading>,
-  h5: ({ id, children }: any) => <Heading level={5} id={id}>{children}</Heading>,
-  h6: ({ id, children }: any) => <Heading level={6} id={id}>{children}</Heading>,
+  h1: ({ id, children }: any) => <DocHeading level={1} id={id}>{children}</DocHeading>,
+  h2: ({ id, children }: any) => <DocHeading level={2} id={id}>{children}</DocHeading>,
+  h3: ({ id, children }: any) => <DocHeading level={3} id={id}>{children}</DocHeading>,
+  h4: ({ id, children }: any) => <DocHeading level={4} id={id}>{children}</DocHeading>,
+  h5: ({ id, children }: any) => <DocHeading level={5} id={id}>{children}</DocHeading>,
+  h6: ({ id, children }: any) => <DocHeading level={6} id={id}>{children}</DocHeading>,
 
   div({ className, children, ...props }: any) {
     if (className?.includes('admonition')) {
@@ -170,15 +114,9 @@ function buildComponents(projectId?: string, version?: string) {
     <TabItemComponent value={value} label={label} icon={icon}>{children}</TabItemComponent>
   ),
 
-  a: ({ href, children, ...props }: any) => {
-    const isExternal = href?.startsWith('http');
-    const finalHref = isExternal ? href : rewriteDocHref(href, projectId, version);
-    return (
-      <a href={finalHref} target={isExternal ? '_blank' : undefined} rel={isExternal ? 'noopener noreferrer' : undefined} {...props}>
-        {children}
-      </a>
-    );
-  },
+  a: ({ children, ...props }: any) => (
+    <DocLink {...props} projectId={projectId} version={version}>{children}</DocLink>
+  ),
 
   img: ({ src, alt, ...props }: any) => (
     <SmartImg src={src} alt={alt} className="rounded-lg max-w-full h-auto" {...props} />

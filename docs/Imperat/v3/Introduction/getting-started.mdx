@@ -18,6 +18,7 @@ Imperat is a multi-modular project, you must install the core module as a starte
     repo="imperat"
     group="studio.mevera" 
     id="imperat-core" 
+    version="3.6.0"
 />
 
 ## Platforms
@@ -32,6 +33,7 @@ Add your chosen platform as a dependency.
     repo="imperat"
     group="studio.mevera" 
     id="{platform}" 
+    version="3.6.0"
 />
 
 :::danger{label="READ THIS"}
@@ -48,20 +50,3 @@ for both `imperat-core` and the platform-specific module (e.g., `imperat-bukkit`
 To avoid classpath conflicts, shade and relocate Imperat packages in your final artifact.
 
 <ShadingBlock relocateFrom="studio.mevera.imperat" relocateTo="your.package.libs.imperat"/>
-
-### Snapshots
-If you would like to use/test the latest features on the experimental builds(per commit),
-Then use the snapshot version of the NEXT current version (next minor bumped from the latest tag, suffixed with `-SNAPSHOT`).
-
-You must have the snapshots repo added:
-<SnapshotRepoBlock/>
-
-Then declare the snapshot dependency — the version below is auto-derived from the latest GitHub tag:
-
-<LatestVersionBlock
-    owner="MeveraStudios"
-    repo="imperat"
-    group="studio.mevera"
-    id="imperat-core"
-    snapshot
-/>

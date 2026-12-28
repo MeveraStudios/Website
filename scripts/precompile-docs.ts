@@ -21,6 +21,7 @@ import { readdirSync, readFileSync, writeFileSync, statSync, existsSync, mkdirSy
 import { join, dirname, relative } from 'path';
 import { fileURLToPath } from 'url';
 import { execSync } from 'child_process';
+import { resolveDocLinks } from './resolve-doc-links';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -263,6 +264,8 @@ interface SearchIndexItem {
     project: string;
     projectId: string;
     version: string;
+    /** False for older/newer non-default versions, which only match while browsing them. */
+    latest: boolean;
     category: string;
     slug: string;
     anchor?: string;
@@ -283,6 +286,7 @@ function extractSearchSections(
     projectName: string,
     projectId: string,
     versionId: string,
+    latest: boolean,
     categoryPath: string,
     categoryName: string,
     slug: string,
@@ -325,6 +329,7 @@ function extractSearchSections(
             project: projectName,
             projectId,
             version: versionId,
+            latest,
             category: categoryName,
             slug,
             anchor: heading.id,
@@ -588,8 +593,7 @@ function buildVersion(
     versionMeta: { id: string; label: string; latest: boolean },
     gitMetadataByPath: Map<string, GitDocMetadata>,
     tocMap: Record<string, TocItem[]>,
-    searchIndex: SearchIndexItem[],
-    indexLatestOnlyForSearch: boolean
+    searchIndex: SearchIndexItem[]
 ): DocVersion {
     const allDocs: DocFile[] = [];
     const categoryMetadataMap = new Map<string, { label: string; position: number; path: string; slug?: string; collapsed?: boolean }>();
@@ -681,35 +685,35 @@ function buildVersion(
         const toc = extractToc(body);
         tocMap[docKey(projectId, versionMeta.id, categoryPath, slug)] = toc;
 
-        // Search index — include only the latest version per project to keep
-        // results free of duplicates while content is mirrored across versions.
-        if (!indexLatestOnlyForSearch || versionMeta.latest) {
-            const docHref = categoryPath
-                ? `/docs/${projectId}/${versionMeta.id}/${categoryPath}/${slug}`
-                : `/docs/${projectId}/${versionMeta.id}/${slug}`;
+        // Every version is indexed; `searchDocs` decides which one is in scope so
+        // content mirrored across versions never shows up twice.
+        const docHref = categoryPath
+            ? `/docs/${projectId}/${versionMeta.id}/${categoryPath}/${slug}`
+            : `/docs/${projectId}/${versionMeta.id}/${slug}`;
 
-            searchIndex.push({
-                kind: 'doc',
-                title: frontmatter.title,
-                content: normalizeSearchText(body),
-                href: docHref,
-                project: projectName,
-                projectId,
-                version: versionMeta.id,
-                category: categoryName,
-                slug,
-            });
+        searchIndex.push({
+            kind: 'doc',
+            title: frontmatter.title,
+            content: normalizeSearchText(body),
+            href: docHref,
+            project: projectName,
+            projectId,
+            version: versionMeta.id,
+            latest: versionMeta.latest,
+            category: categoryName,
+            slug,
+        });
 
-            searchIndex.push(...extractSearchSections(
-                body,
-                projectName,
-                projectId,
-                versionMeta.id,
-                categoryPath,
-                categoryName,
-                slug,
-            ));
-        }
+        searchIndex.push(...extractSearchSections(
+            body,
+            projectName,
+            projectId,
+            versionMeta.id,
+            versionMeta.latest,
+            categoryPath,
+            categoryName,
+            slug,
+        ));
 
         if (VERBOSE_DOCS) {
             console.log(`  ✓ ${versionMeta.id}/${slug}${extension}`);
@@ -915,7 +919,6 @@ function precompileDocs() {
                 gitMetadataByPath,
                 tocMap,
                 searchIndex,
-                /* indexLatestOnlyForSearch = */ true,
             )
         );
 
@@ -933,6 +936,15 @@ function precompileDocs() {
             },
             versions,
         });
+    });
+
+    const allDocs = Array.from(projectsMap.values()).flatMap(p => p.versions.flatMap(v => v.allDocs));
+    const latestVersions = new Map(Array.from(projectsMap.values()).map(p => [
+        p.id,
+        (p.versions.find(v => v.latest) || p.versions[0]).id,
+    ]));
+    resolveDocLinks(allDocs, latestVersions).forEach(({ source, href }) => {
+        console.warn(`⚠️  Broken link in ${source}: ${href}`);
     });
 
     // Write output files
@@ -1105,7 +1117,7 @@ function precompileDocs() {
 
     console.log('\n✅ Precompilation complete!');
     console.log(`   📄 Generated: ${docsNavPath} (Navigation only)`);
-    console.log(`   🔍 Generated: ${searchIndexPath} (latest-version-only entries)`);
+    console.log(`   🔍 Generated: ${searchIndexPath} (all versions)`);
     console.log(`   📂 Generated: ${contentFilesWritten} individual document files in public/docs-content/`);
     console.log(`   🗺️  Generated: ${sitemapPath} (${urlEntries.length} URLs)`);
     console.log(`   🤖 Generated: ${robotsPath}`);

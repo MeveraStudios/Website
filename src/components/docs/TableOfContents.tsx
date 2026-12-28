@@ -190,7 +190,7 @@ export function TableOfContents({ items, className }: TableOfContentsProps) {
   const maskUrl = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' stroke='black' stroke-width='1.5' fill='none' %3E%3Cpath d='${encodedPath}' /%3E%3C/svg%3E")`;
 
   return (
-    <div className={cn('hidden xl:block w-64 shrink-0 -mr-32', className)}>
+    <div className={cn('hidden xl:block w-64 shrink-0 min-[1800px]:-mr-32', className)}>
       <div className="sticky top-24 pl-4 max-h-[calc(100vh-7rem)]">
         <div className="flex items-center gap-2 mb-4 text-foreground/80" id="toc-heading">
           <List className="w-4 h-4" aria-hidden="true" />

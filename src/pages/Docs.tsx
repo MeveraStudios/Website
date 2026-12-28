@@ -8,7 +8,7 @@
  * - Previous/next navigation
  */
 
-import { Link, Navigate } from 'react-router-dom';
+import { Link, Navigate, useLocation } from 'react-router-dom';
 import { ChevronRight, Edit, Calendar, AlertCircle } from 'lucide-react';
 import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
@@ -77,11 +77,25 @@ function docUrl(projectId: string, version: string, slugOrDoc: string | DocFile,
     : `/docs/${projectId}/${version}/${slug}`;
 }
 
+/** Shown when content exists but could not be fetched, as opposed to a 404. */
+function LoadError({ onRetry }: { onRetry: () => void }) {
+  return (
+    <div className="py-16 text-center" role="alert">
+      <h1 className="text-2xl font-bold mb-2">Couldn&apos;t load this page</h1>
+      <p className="text-muted-foreground max-w-md mx-auto mb-6">
+        Check your connection and try again.
+      </p>
+      <Button onClick={onRetry}>Try again</Button>
+    </div>
+  );
+}
+
 export function Docs() {
   const { projectId, version, categoryPath, slug: pathSlug, rest } = useDocRoute();
 
   // Use the hook to get documentation data
-  const { projects, isLoaded } = useDocs();
+  const { projects, isLoaded, loadFailed, retry: retryNav } = useDocs();
+  const { search, hash } = useLocation();
 
   // Resolve the active project + version up front so we can hand the right
   // version id to the content fetcher (and avoid a second render cycle).
@@ -105,7 +119,19 @@ export function Docs() {
   const slug = routeCategory ? '' : pathSlug;
 
   // Fetch the current document content (unconditionally call hooks)
-  const { doc, isLoading } = useDocContent(projectId || '', resolvedVersionId, slug ? categoryPath : '', slug);
+  const { doc, isLoading, retry: retryDoc } = useDocContent(projectId || '', resolvedVersionId, slug ? categoryPath : '', slug);
+
+  if (loadFailed) {
+    return (
+      <div className="min-h-screen flex flex-col bg-docs">
+        <Header />
+        <main id="main-content" className="flex-1 container mx-auto px-4" tabIndex={-1}>
+          <LoadError onRetry={retryNav} />
+        </main>
+        <Footer />
+      </div>
+    );
+  }
 
   // Show loading state while data is being fetched
   if (!isLoaded) {
@@ -178,7 +204,7 @@ export function Docs() {
     const matchedDoc = allDocsFromCategories(activeVersion.categories)
       .find(d => d.slug === slug);
     if (matchedDoc && matchedDoc.categoryPath) {
-      return <Navigate to={docUrl(project.id, activeVersion.id, matchedDoc)} replace />;
+      return <Navigate to={`${docUrl(project.id, activeVersion.id, matchedDoc)}${search}${hash}`} replace />;
     }
   }
 
@@ -210,7 +236,7 @@ export function Docs() {
       (routeCategory ? allDocsFromCategories([routeCategory])[0] : undefined) ||
       allDocs[0];
     if (target) {
-      return <Navigate to={docUrl(project.id, activeVersion.id, target)} replace />;
+      return <Navigate to={`${docUrl(project.id, activeVersion.id, target)}${search}${hash}`} replace />;
     }
     return (
       <div className="min-h-screen flex flex-col bg-docs">
@@ -252,6 +278,10 @@ export function Docs() {
       </div>
     );
   }
+
+  // The nav lists every doc, so a listed doc without content failed to load.
+  const isKnownDoc = allDocsFromCategories(activeVersion.categories)
+    .some(d => isCurrentDoc(d, slug, categoryPath));
 
   // Get prev/next navigation within the active version. The category path is
   // required: two categories can hold docs with the same slug.
@@ -316,7 +346,7 @@ export function Docs() {
       <div className="flex-1 container mx-auto px-4">
         <div className="flex gap-8 py-8">
           {/* Sidebar Navigation */}
-          <Sidebar project={project} version={activeVersion} className="-ml-24" />
+          <Sidebar project={project} version={activeVersion} className="min-[1800px]:-ml-24" />
           <main id="main-content" className="flex-1 min-w-0 outline-none focus-visible:outline-none" tabIndex={-1}>
             {/* Mobile Header */}
             <div className="lg:hidden flex items-center mb-6">
@@ -330,6 +360,8 @@ export function Docs() {
                 <div className="h-4 bg-muted rounded w-4/5 animate-pulse" />
                 <div className="h-4 bg-muted rounded w-3/5 animate-pulse" />
               </div>
+            ) : !doc && isKnownDoc ? (
+              <LoadError onRetry={retryDoc} />
             ) : !doc ? (
               <div className="py-16">
                 <div className="text-center mb-10">

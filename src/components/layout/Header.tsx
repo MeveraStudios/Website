@@ -82,13 +82,14 @@ export function Header() {
   const pathParts = location.pathname.split('/').filter(Boolean);
   const onProjectDoc = onDocs && pathParts.length >= 3;
   const projectId = onProjectDoc ? pathParts[1] : undefined;
+  const version = onProjectDoc ? pathParts[2] : undefined;
 
   return (
     <header className="sticky top-0 z-50 w-full glass">
       <ScrollProgress />
       <div className="container mx-auto px-4 h-16 flex items-center" style={{ paddingLeft: 'max(1rem, env(safe-area-inset-left))', paddingRight: 'max(1rem, env(safe-area-inset-right))' }}>
         {/* Logo */}
-        <div className="flex-1 flex justify-start -ml-24">
+        <div className="flex-1 flex justify-start min-[1800px]:-ml-24">
           <Logo />
         </div>
 
@@ -141,7 +142,7 @@ export function Header() {
         </nav>
 
         {/* External Links */}
-        <div className="hidden md:flex flex-1 items-center justify-end gap-1 mr-[-6rem]">
+        <div className="hidden md:flex flex-1 items-center justify-end gap-1 min-[1800px]:-mr-24">
           {onProjectDoc && (
             <button
               onClick={() => setSearchOpen(true)}
@@ -288,7 +289,7 @@ export function Header() {
         </Sheet>
       </div>
 
-      <SearchDialog projectId={projectId} open={searchOpen} onOpenChange={setSearchOpen} />
+      <SearchDialog projectId={projectId} version={version} open={searchOpen} onOpenChange={setSearchOpen} />
     </header>
   );
 }
