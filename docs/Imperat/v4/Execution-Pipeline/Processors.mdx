@@ -107,6 +107,20 @@ imperat.listen(CommandPostProcessEvent.class, (event) -> {
 }, Priority.of(1), ExecutionStrategy.SYNC);
 ```
 
-:::info
-You can throw exceptions in the processors to cancel the execution of the command.
+## Stopping Execution
+
+A **command-specific** processor stops the command by throwing an exception.
+
+:::info{label="Since 4.1.0"}
+Any exception thrown by a command-specific processor stops the command and reaches the error handlers once. The handler does not run and no cooldown is consumed.
 :::
+
+A **global** event listener cannot stop a command by throwing: the event bus isolates listener failures. Cancel the event instead.
+
+```java
+imperat.listen(CommandPreProcessEvent.class, (event) -> {
+    if (maintenanceMode) {
+        event.setCancelled(true);
+    }
+}, Priority.of(1), ExecutionStrategy.SYNC);
+```

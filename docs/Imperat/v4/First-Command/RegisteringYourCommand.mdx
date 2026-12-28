@@ -41,6 +41,14 @@ public class MyPlugin extends JavaPlugin {
 }
 ```
 
+## Names Must Be Unique
+
+:::info{label="Since 4.1.0"}
+Every name, alias and shortcut has one owner. A different command claiming a taken label is rejected with `DuplicateCommandException`, including a new instance of an already registered class. Unregister the owner first to replace it. Unregistering any of a command's labels releases all of them.
+
+If the platform rejects a new command, it is removed from Imperat too and the exception reaches your `registerCommand` call.
+:::
+
 <Admonition type="info" title="Type-witness on the field">
 v4 parameterizes every platform's Imperat over its source class — `BukkitImperat<S extends BukkitCommandSource>`. The field type now requires a type-witness: `BukkitImperat<BukkitCommandSource>` for the default path. If you're using a [custom source](../Execution-Pipeline/Custom-Sources), the witness becomes your custom class.
 </Admonition>

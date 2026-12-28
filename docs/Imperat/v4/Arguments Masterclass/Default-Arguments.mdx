@@ -8,6 +8,10 @@ order: 2
 Default arguments allow you to specify a value that will be used if the user does not provide one,
 regarding **optional** arguments, ensuring your command can still function even when certain inputs are missing.
 
+:::info{label="Since 4.1.0"}
+A default value is not run through validators such as `@Values`, `@Range` or `@Validators`. Make sure your defaults are values you want to accept.
+:::
+
 ## @Default
 To set a default value for an argument, simply annotate the parameter with `@Default` and provide the desired default value as a string.
 Imperat will automatically parse this string into the correct type based on the argument's declared type. For example:

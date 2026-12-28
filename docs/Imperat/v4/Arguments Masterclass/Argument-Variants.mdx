@@ -43,3 +43,11 @@ the `tree` represents all the possible pathways of a root-command.
 `node` here refers to an argument/literal in the tree, and `matching` means that the raw-input provided by the user can be parsed into the type of that node's argument.
 Matching is determined by the `ArgumentType#matches` method, which checks if the raw-input can be successfully parsed into the expected type.
 :::
+
+## Same Name, Different Types
+
+:::info{label="Since 4.1.0"}
+- **Required** arguments share a tree node only when both the name and the value type match. Otherwise they are separate branches, ordered by `ArgumentType` priority.
+- Branches with **equal priority** are rejected with `AmbiguousCommandException` at registration.
+- **Optional** arguments cannot branch, so the same name with different types always fails registration.
+:::

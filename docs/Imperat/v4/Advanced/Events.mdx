@@ -47,6 +47,10 @@ Some events are cancellable (The event class implements `Cancellable`), which me
 For example, the `CommandPreProcessEvent` is cancellable, which means that if you cancel it, the command will not be processed.
 To cancel an event, you can call the `event.setCancelled(true)` method within your event listener.
 
+:::note
+An exception thrown by a listener is isolated by the event bus and does not stop the command. To stop it, cancel the event.
+:::
+
 ## Creating Custom Events
 You can also create your own custom events.
 Your custom events can be command-based or not, depending on whether they need to be associated with a command or not.    

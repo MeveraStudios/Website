@@ -128,6 +128,14 @@ public void find(PLATFORMSOURCE source, @Named("target") Either<Integer, String>
 `/find 42` → parses as `Integer` (primary).  
 `/find Steve` → fails integer parse, falls back to `String`.
 
+:::info{label="Since 4.1.0"}
+Each side of `Either` reads as many input tokens as its own type needs, and a failed attempt consumes nothing. So a three-token type such as a position can be one side.
+
+Value flags typed as `Either`, and tab completion after a multi-token `Either`, still count one token.
+
+`EitherArgument` now extends `ArgumentType` instead of `SimpleArgumentType`, so `EitherArgument#parse(context, argument, String)` no longer exists.
+:::
+
 ## Collection Types
 
 Imperat supports collection parameters. The element type must be a registered type. Collections are **greedy** — they consume multiple space-separated arguments.

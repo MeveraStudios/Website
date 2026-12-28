@@ -15,6 +15,10 @@ There are two main types of Argument-Validators in Imperat:
 - **Post-Parse Validators**: These validators are executed after the argument has been parsed into its declared type.
  They validate the parsed value of the argument, allowing you to check for specific conditions or constraints based on the parsed data.
 
+:::info{label="Since 4.1.0"}
+Validators run only on input the user supplied. Omitted optional arguments, declared flag defaults and absent switches are not validated.
+:::
+
 ## Pre-Parse Validators
 Pre-Parse Validators are already supported through the `parse` method of your custom argument type — implement your validation logic before parsing the input into the desired type.
 If the validation fails, throw a `CommandException` with a custom error message.
