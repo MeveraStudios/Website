@@ -47,6 +47,14 @@ public class RankCommand {
 }
 ```
 
+### Literals and Aliases
+
+:::info{label="Since 4.1.0"}
+- A syntax can be a root on its own, such as `@PathwayCommand("ping")`.
+- Literals may contain hyphens, but cannot start with one (that marks a flag).
+- Separate a literal's aliases with `|`, such as `"rank permission|perm clear-all"`.
+:::
+
 ### Without @PathwayCommand
 You would need to create multiple subcommand classes and methods to represent each level of the hierarchy, which can become cumbersome.
 example:

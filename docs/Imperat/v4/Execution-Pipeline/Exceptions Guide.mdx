@@ -20,7 +20,8 @@ They are not meant to be caught by the user, but rather to indicate that somethi
 | --- | --- | --- |
 | `UnknownCommandException` | Command execution | Thrown when the root command provided does not exist or is not registered. |
 | `InvalidSourceException` | Command registration | Thrown when the first parameter of a pathway method is not a subtype of type `Source`. |
-| `AmbiguousCommandException` | Command registration | Thrown when registering a command with ambiguous pathways or parameters, or when attempting to register an already registered command. |
+| `AmbiguousCommandException` | Command registration | Thrown when registering a command with ambiguous pathways or parameters. |
+| `DuplicateCommandException` | Command registration | Since 4.1.0. Thrown when a different command already owns the name, alias or shortcut. |
 | `UnknownDependencyException` | Dependency resolution | Thrown when there is no dependency to supply, or when something goes wrong while resolving a field dependency. |
 
 :::note

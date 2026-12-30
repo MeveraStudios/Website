@@ -81,3 +81,31 @@ For more details read the [Dependency Injection](/docs/Imperat/InstanceFactory) 
 - Be careful with **thread safety** — don't access non-thread-safe objects from async methods.
 - Async methods may finish **after** the command call returns to the sender.
 
+## Waiting for the Handler
+
+With an asynchronous coordinator, `execute(...)` can return before the handler has run. Use `executeAsync(...)` when you need to know how it ended.
+
+:::info{label="Since 4.1.0"}
+`executeAsync` has one overload for each `execute` overload and returns `CompletionStage<ExecutionResult<S>>`.
+:::
+
+```java
+imperat.executeAsync(source, "balance")
+        .whenComplete((result, error) -> {
+            if (error != null) {
+                // the command does not exist, or the call itself could not start
+                return;
+            }
+            if (result.getError() != null) {
+                // the command failed; the error handlers have already run
+            }
+        });
+```
+
+- The stage completes when the handler has finished, with the same error handling as `execute`.
+- An unknown command completes the stage exceptionally.
+- Cancelling the stage does not stop a running handler.
+
+:::caution
+A custom `CommandCoordinator` that defers work must override `coordinateAsync`, otherwise the stage completes before the handler does.
+:::

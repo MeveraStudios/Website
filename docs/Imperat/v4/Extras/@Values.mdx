@@ -80,6 +80,14 @@ This is equivalent to:
 @Values({"north", "south", "east", "west"})
 ```
 
+:::info{label="Since 4.1.0"}
+Only input the user typed is validated. An omitted optional argument is accepted as it is, even if its `@Default` is not one of the listed values.
+:::
+
+:::info{label="Since 4.1.0"}
+Tab completion suggests each value of a `|` group separately.
+:::
+
 ## Error Message
 
 When validation fails, Imperat throws an `ArgumentParseException` with the key `VALUE_OUT_OF_CONSTRAINT`. The following placeholder is available:

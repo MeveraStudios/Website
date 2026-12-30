@@ -64,6 +64,22 @@ public void heal(PLATFORMSOURCE source) {
 
 Users with the permission `heal.bypass.cooldown` can run `/heal` without waiting.
 
+## Who Shares a Cooldown
+
+:::info{label="Since 4.1.0"}
+- Cooldowns are tracked per `source.uuid()`, not per display name.
+- Starting a cooldown is atomic, so only one of several concurrent invocations passes.
+- The cooldown starts just before the handler runs. A handler that fails still uses it up.
+- An invocation cancelled by a `CommandPostProcessEvent` listener does not consume it.
+- A blocked sender receives the cooldown message.
+:::
+
+:::caution
+A custom `CommandSource` that does not override `uuid()` returns the console UUID, so it shares one cooldown with the console. All built-in platform sources override it.
+:::
+
+If you implement your own `CooldownHandler` and use it from several threads, override `tryAcquire(source)`. The default implementation is not atomic.
+
 ## Error Message
 
 When the cooldown is active, Imperat throws a `CommandException` with the key `COOLDOWN`. The following placeholders are available:

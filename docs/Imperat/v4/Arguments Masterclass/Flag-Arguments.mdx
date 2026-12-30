@@ -107,6 +107,13 @@ This also applies on other annotations.
 :::
 
 
+## Validating Flag Values
+
+:::info{label="Since 4.1.0"}
+- Validators such as `@Values` and `@Validators` on a value flag are applied to the value the user supplies, in both `-mode x` and `-mode=x` forms. `@Range` is not supported on flags.
+- A value flag typed without its value fails with `MISSING_FLAG_INPUT`. A registered flag is never taken as another flag's value: `-mode -v` reports that `mode` is missing its value. Negative numbers are still values.
+:::
+
 ## Combined Flags
 Combined flags are a convenient way to provide multiple flags in a single input.
 You do not need to do anything special to create short-hand flags, as they are automatically generated based on the name/aliases provided for a flag.

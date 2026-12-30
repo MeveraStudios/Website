@@ -18,10 +18,18 @@ On a **parameter** of a numeric type (`int`, `long`, `double`, `float`, `Integer
 
 | Property | Type     | Default            | Description                        |
 |----------|----------|--------------------|------------------------------------|
-| `min`    | `double` | `Double.MIN_VALUE` | The minimum allowed value.         |
+| `min`    | `double` | `-Double.MAX_VALUE` | The minimum allowed value.         |
 | `max`    | `double` | `Double.MAX_VALUE` | The maximum allowed value.         |
 
 You can set **only min**, **only max**, or **both**.
+
+:::info{label="Since 4.1.0"}
+An omitted bound is left open, so `@Range(max = 10)` accepts zero and negative values. `NaN` and infinity are rejected on any parameter that declares a bound.
+
+`@Range` also applies to `java.util.Optional` numbers such as `Optional<Integer>`.
+
+`@Range` checks supplied input only. An omitted optional argument is not validated.
+:::
 
 ## Example
 

@@ -129,6 +129,16 @@ User must **not** have `banned`.
 ```
 User must have either `admin.ban` or `mod.ban`, AND must **not** have `banned`.
 
+:::info{label="Since 4.1.0"}
+A malformed expression stops the command from registering, and the error is reported through the error handler. This covers missing operands, dangling operators, empty groups and unbalanced parentheses.
+
+Use a single `&` or `|`. The doubled forms `&&` and `||` are rejected. A blank expression means the target is unrestricted.
+:::
+
+:::info{label="Since 4.1.0"}
+Bukkit, BungeeCord and JDA apply the whole expression, including `!` and `|`. Earlier versions used only the first name in it, so `!banned` required `banned`.
+:::
+
 ## Stacking Multiple @Permission
 
 Because `@Permission` is `@Repeatable`, you can place **multiple** `@Permission` annotations on the same method or parameter. Each annotation's expression is parsed independently, then they are all combined together with **AND** logic.

@@ -65,3 +65,8 @@ Held in `VelocityResponseKey`.
 | `UNKNOWN_PLAYER`   | `"A player with the name '%input%' doesn't seem to be online"`     | `input`      |
 | `UNKNOWN_SERVER`   | `"A server with the name '%input%' doesn't seem to exist"`         | `input`      |
 
+## Registration Errors
+
+:::info{label="Since 4.1.0"}
+If Velocity rejects a command, `registerCommand` throws the error. Earlier versions only passed it to the error handler.
+:::

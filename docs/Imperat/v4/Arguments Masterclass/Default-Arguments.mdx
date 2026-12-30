@@ -8,6 +8,10 @@ order: 2
 Default arguments allow you to specify a value that will be used if the user does not provide one,
 regarding **optional** arguments, ensuring your command can still function even when certain inputs are missing.
 
+:::info{label="Since 4.1.0"}
+A default value is not run through validators such as `@Values`, `@Range` or `@Validators`. Make sure your defaults are values you want to accept.
+:::
+
 ## @Default
 To set a default value for an argument, simply annotate the parameter with `@Default` and provide the desired default value as a string.
 Imperat will automatically parse this string into the correct type based on the argument's declared type. For example:
@@ -143,6 +147,11 @@ the value provided by the `@Default` annotation will take precedence over the on
 :::
 
 ## @Default/@DefaultProvider vs @Optional
+
+:::info{label="Since 4.1.0"}
+An omitted primitive parameter with no default receives zero or `false`. This applies to `@Optional` and `@Flag` parameters. Use a boxed type such as `Integer` if you need to detect that nothing was typed.
+:::
+
 The `@Default` and `@DefaultProvider` annotations are used to specify default values for arguments, while the `@Optional` annotation is used to indicate that an argument is optional and may be omitted by the user.
 However, setting `@Default` or `@DefaultProvider` on an argument declares it as optional argument automatically, so you don't need to use `@Optional` in this case.
 This means that if you provide a default value for an argument, it is implicitly considered **optional**.

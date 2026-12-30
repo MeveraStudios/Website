@@ -30,6 +30,11 @@ On a **method** annotated with `@Execute`.
 - The shortcut value **cannot contain spaces** — it must be a single word.
 - The shortcut command inherits all parameters, execution logic, permissions, and description from the original pathway.
 
+:::info{label="Since 4.1.0"}
+- Running a shortcut also requires the `@Permission` of the command class and of every parent subcommand.
+- Shortcut names are registered with every platform, and unregistering the command removes them.
+:::
+
 ## Example 1 — Redirecting a Simple Pathway
 
 ```java
