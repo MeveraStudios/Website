@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTheme } from 'next-themes';
-import { ArrowRight, ExternalLink } from 'lucide-react';
+import { ArrowRight, ExternalLink, HeartPulse } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { PROJECTS } from '@/config/site';
@@ -19,6 +19,7 @@ const ANIMATORS: Record<string, any> = {
 const SVG_BY_PROJECT: Record<string, React.FC<{ color: string; className?: string }>> = {
   Imperat: ImperatSvg,
   Voxy: VoxySvg,
+  Relive: HeartPulse,
   Lotus: LotusSvg,
   Scofi: ScofiSvg,
   Synapse: SynapseSvg,

@@ -14,6 +14,27 @@
     "width": 100,
     "height": 100
   },
+  "/assets/relive/browser.png": {
+    "bytes": 298236,
+    "width": 1280,
+    "height": 720
+  },
+  "/assets/relive/comparison.gif": {
+    "bytes": 1001562
+  },
+  "/assets/relive/discord.png": {
+    "bytes": 62974,
+    "width": 608,
+    "height": 450
+  },
+  "/assets/relive/ranked.png": {
+    "bytes": 259175,
+    "width": 1280,
+    "height": 720
+  },
+  "/assets/relive/timeline.gif": {
+    "bytes": 4820999
+  },
   "/assets/scofi-custom.gif": {
     "bytes": 168005
   },

@@ -33,6 +33,21 @@
         "titleHoverColor": "#3b82f6"
     },
     {
+        "id": "Relive",
+        "logoPath": "❤️",
+        "title": "Relive",
+        "description": "Record fights, review anticheat flags and replay matches from any angle on Paper.",
+        "defaultVersion": "v1",
+        "docLink": "/docs/Relive/v1/getting-started/Introduction",
+        "color": "#ff4854",
+        "featured": true,
+        "tags": ["replays", "Paper", "premium"],
+        "githubRepo": null,
+        "hoverAnimator": "DefaultAnimator",
+        "titleColor": "#ffffff",
+        "titleHoverColor": "#ff4854"
+    },
+    {
         "id": "Lotus",
         "logoPath": "🌸",
         "title": "Lotus",
