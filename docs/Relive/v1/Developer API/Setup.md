@@ -28,8 +28,8 @@ on the server. Keep its API dependencies compile-only so Bukkit and your plugin 
 
 | Your plugin needs | Maven dependency | Jars for a manual build |
 | --- | --- | --- |
-| Recording, tracks, catalog queries and reading | `dev.iiahmed:relive-api:1.0` | `api/build/libs/api-1.0.jar` |
-| All of the above, plus Bukkit events and authorized playback | `dev.iiahmed:relive-paper-api:1.0` | The API jar above and `platforms/paper/api/build/libs/relive-paper-api-1.0.jar` |
+| Recording, tracks, catalog queries and reading | `studio.mevera:relive-api:1.0` | `api/build/libs/api-1.0.jar` |
+| All of the above, plus Bukkit events and authorized playback | `studio.mevera:relive-paper-api:1.0` | The API jar above and `platforms/paper/api/build/libs/relive-paper-api-1.0.jar` |
 
 These coordinates are for local development. Relive has not been published to Maven Central.
 From the Relive checkout, publish both modules to your local Maven repository with Java 25.
@@ -50,7 +50,7 @@ repositories {
 
 dependencies {
     compileOnly("io.papermc.paper:paper-api:26.1.2.build.74-stable")
-    compileOnly("dev.iiahmed:relive-paper-api:1.0")
+    compileOnly("studio.mevera:relive-paper-api:1.0")
 }
 ```
 
@@ -66,7 +66,7 @@ depend: [Relive]
 ```
 
 ```java
-import dev.iiahmed.relive.api.ReliveApi;
+import studio.mevera.relive.api.ReliveApi;
 import org.bukkit.Bukkit;
 import org.bukkit.plugin.java.JavaPlugin;
 import java.util.Objects;

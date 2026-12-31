@@ -29,7 +29,7 @@ restores the viewer. This does not grant command, search or administrative permi
 ## Lifecycle events and ownership
 
 The Relive Paper API jar contains `ReliveSessionStartEvent`, `ReliveAnnotationAddedEvent`, `ReliveSessionEndEvent`,
-`ReliveReplayEnterEvent`, `RelivePlaybackStartEvent`, `ReliveReplayExitEvent` and `RelivePlaybackEndEvent` in `dev.iiahmed.relive.paper`. Register a Bukkit listener normally.
+`ReliveReplayEnterEvent`, `RelivePlaybackStartEvent`, `ReliveReplayExitEvent` and `RelivePlaybackEndEvent` in `studio.mevera.relive.paper`. Register a Bukkit listener normally.
 Events include sessions started through commands and other plugins, so filter by session ID when needed. Start is fired
 inside `start()`. End includes a nullable failure. The close future is the direct completion signal for sessions your
 plugin owns. End delivery can be missed during shutdown.
