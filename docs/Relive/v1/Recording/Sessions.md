@@ -37,8 +37,9 @@ across gaps or incomplete captures.
 Run `/relive active` to see recordings you started. Click **Stop** next to a session to fill in `/relive stop <uuid>`,
 then submit it. Staff ownership follows the account across reconnects. Timers continue while the owner is offline.
 
-> **Warning.** During playback, `/relive stop` exits the replay or retries a pending return. Otherwise it stops **all command
-recordings you started**, including when run from the console. Use a session UUID to stop just one.
+:::warning{label="Stopping multiple recordings"}
+During playback, `/relive stop` exits the replay or retries a pending return. Otherwise it stops **all command recordings you started**, including when run from the console. Use a session UUID to stop just one.
+:::
 
 Administrators can list everyone's command recordings with `/relive active all` and stop a specific session by UUID.
 Plugins manage their own recordings through the API.

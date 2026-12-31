@@ -52,9 +52,9 @@ Once a recording finishes uploading, staff can find and play it on any connected
 Relive retries failed uploads. Back up both the database and `plugins/Relive/mongo-staging`,
 which holds recordings waiting to upload.
 
-**MongoDB automatically deletes expired recordings, including those in the trash.** Retention starts
-when the recording is created. Set a group to `0` days to keep its recordings indefinitely.
-Changes apply to future uploads.
+:::warning{label="Automatic deletion"}
+**MongoDB automatically deletes expired recordings, including those in the trash.** Retention starts when the recording is created. Set a group to `0` days to keep its recordings indefinitely. Changes apply to future uploads.
+:::
 
 ## Backups and interrupted writes
 

@@ -97,8 +97,10 @@ public void onReplayExit(ReliveReplayExitEvent event) {
 }
 ```
 
-**This example replaces the entire inventory**, including armor and offhand. Empty slots clear existing items.
-Use it only for players whose inventories your plugin manages. For a location-only change, omit the kit.
+:::warning{label="Inventory replacement"}
+**This example replaces the entire inventory**, including armor and offhand. Empty slots clear existing items. Use it only for players whose inventories your plugin manages. For a location-only change, omit the kit.
+:::
+
 `returnLocation()` and `returnItems()` return copies. A null inventory means no replacement.
 Use the length and order of `PlayerInventory.getContents()`. The location must be finite and inside a loaded
 gameplay world's border. Relive loads the target chunk asynchronously when needed.

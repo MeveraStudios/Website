@@ -103,7 +103,9 @@ anticheat:
 Replace `EXACT_CHECK_NAME` with the check name reported by FairPlay. Use `categories` for check types.
 Both lists ignore case. Cancelled flags are ignored.
 
+:::note{label="API testing only"}
 **Tested with the FairPlay 4.1.9 API only.** The paid plugin still needs a live test.
+:::
 
 ## Polar · Local and cloud checks
 
@@ -126,5 +128,6 @@ For cloud checks, select `CLOUD` to include all of them or list names such as `A
 
 Cloud markers show when the alert arrived, which can be later than the action. They have no violation level.
 
-**Tested with the [Polar 2.4.4 API](https://docs.polar.top/api-overview.html) only.** The licensed plugin still needs a
-live test.
+:::note{label="API testing only"}
+**Tested with the [Polar 2.4.4 API](https://docs.polar.top/api-overview.html) only.** The licensed plugin still needs a live test.
+:::

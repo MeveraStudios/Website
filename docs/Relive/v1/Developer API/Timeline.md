@@ -47,8 +47,11 @@ Clearing restores the latest captured state for viewers with `relive.nametags.vi
 for everyone else. Seeking restores the state at the target tick. The last call on a tick wins.
 An uncleared replacement lasts until the recording ends.
 
-**Custom text is public by default.** To restrict it, supply a viewer permission. Viewers without
-that permission keep their normal replay label. Use the session ID form when you only have the API.
+:::note{label="Custom text is public by default"}
+To restrict it, supply a viewer permission. Viewers without that permission keep their normal replay label.
+:::
+
+Use the session ID form when you only have the API.
 
 ```java
 var review = new NametagOverride("<gold><bold>Review</bold><newline><player>",

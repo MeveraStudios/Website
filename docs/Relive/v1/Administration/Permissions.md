@@ -14,10 +14,9 @@ order: 1
 | `relive.verify`         | Check integrity with `/relive verify <uuid>` and inspect capture losses with `/relive gaps <uuid> [page]`                                        |
 | `relive.admin`          | All of the above, plus arena creation, storage health, cross-staff session management, retention and deletion. Operators have this by default.   |
 
-**Recorded nametags require a separate permission.** Grant `relive.nametags.view` only to trusted
-reviewers. It defaults to off, even for operators and `relive.admin`. A recording can contain the
-observer's team colors, vanish indicators or other private text. The permission exposes the whole
-captured label. Keep recording files and backups private. Viewers without permission see usernames.
+:::note{label="Recorded nametags require a separate permission"}
+Grant `relive.nametags.view` only to trusted reviewers. It defaults to off, even for operators and `relive.admin`. A recording can contain the observer's team colors, vanish indicators or other private text. The permission exposes the whole captured label. Keep recording files and backups private. Viewers without permission see usernames.
+:::
 
 Relive records styled text, player heads, sprites, translations and keybinds. The viewer's language,
 controls and resource packs determine how they appear. Click actions, hover text and insertion data
@@ -45,5 +44,6 @@ viewer-entry:
 
 Use `BLACKLIST` to block just the listed worlds. A plugin can also [cancel replay entry](../Developer%20API/Events) while a player is busy.
 
-> **Important.** A targeted player recording can include **chat and commands**. Area and fight recordings do not opt participants into
-chat or command capture. Restrict access to the catalog, recording files and backups.
+:::warning{label="Chat and command privacy"}
+A targeted player recording can include **chat and commands**. Area and fight recordings do not opt participants into chat or command capture. Restrict access to the catalog, recording files and backups.
+:::

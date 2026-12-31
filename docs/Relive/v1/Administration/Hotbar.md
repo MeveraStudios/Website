@@ -56,8 +56,11 @@ controls:
         - "<gray>Right-click to show the recording ID in chat.</gray>"
 ```
 
-**Custom buttons run as the server console.** Only configure trusted commands. Use one command without
-a leading slash. Commands can insert the viewer name `<player>`, viewer UUID `<uuid>` and recording UUID
+:::warning{label="Custom buttons run as the server console"}
+Only configure trusted commands. Use one command without a leading slash.
+:::
+
+Commands can insert the viewer name `<player>`, viewer UUID `<uuid>` and recording UUID
 `<session>`. The optional permission is checked on right-click. A viewer can run one button per second
 across all custom buttons. The bundled example is disabled.
 

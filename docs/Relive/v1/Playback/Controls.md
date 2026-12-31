@@ -24,9 +24,11 @@ The middle controls rewind, play or pause, and fast-forward.
 Use **−** and **+** to change speed. Click the **sliders** in the upper left for replay settings. Press Esc to return to
 the timeline.
 Double-tap Shift again or click **×** in the upper right to close.
-Look away from the timeline to use your hotbar without closing the panel. Right-clicking
-the exit item leaves the replay even when you are aiming at a timeline control.
 Opening pauses playback. Closing restores the previous playback state unless you changed it in the panel.
+
+:::tip{label="Using the hotbar with the timeline open"}
+Look away from the timeline to use your hotbar without closing the panel. Right-clicking the exit item leaves the replay even when you are aiming at a timeline control.
+:::
 
 The action bar shows elapsed time, a white playhead and total duration. Mint bars show progress.
 Reviewers with `relive.anticheat.view` see a red **!** for anticheat flags. Gold **◆** marks a round end, purple **♦** a
