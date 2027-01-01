@@ -25,7 +25,7 @@
  * Use direct component syntax with camelCase props instead.
  */
 
-import { visit } from 'unist-util-visit';
+import { SKIP, visit } from 'unist-util-visit';
 
 /**
  * Parse custom attributes from string with comma separation
@@ -55,13 +55,22 @@ function parseCustomAttributes(attrString: string): Record<string, string> {
 }
 
 export default function remarkAdmonitions() {
-  return (tree: any) => {
-    visit(tree, (node: any) => {
-      if (
-        node.type === 'containerDirective' ||
-        node.type === 'leafDirective' ||
-        node.type === 'textDirective'
-      ) {
+  return (tree: any, file: { value: string | Uint8Array }) => {
+    const source = String(file.value);
+    visit(tree, (node: any, index, parent) => {
+      // Inline colons in times (0:00) and namespaced keys (relive:flag) are prose.
+      // Restore the source span because the directive parser consumes the colon.
+      if (node.type === 'textDirective' && parent && index !== undefined) {
+        const { start, end } = node.position;
+        parent.children[index] = {
+          type: 'text',
+          value: source.slice(start.offset, end.offset),
+          position: node.position,
+        };
+        return SKIP;
+      }
+
+      if (node.type === 'containerDirective' || node.type === 'leafDirective') {
         const data = node.data || (node.data = {});
         
         let customLabel: string | undefined;
