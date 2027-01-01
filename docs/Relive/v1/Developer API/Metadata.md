@@ -10,14 +10,14 @@ Set immutable string metadata on either capture-options builder before starting.
 Use namespaced keys owned by your plugin to avoid collisions.
 
 ```java
-var metadata = Map.of("myplugin:fight_id", fightId.toString());
-var recording = api.player(playerId, PlayerCaptureOptions.builder()
-        .radiusChunks(2)
-        .metadata(metadata)
-        .build()).start();
+var recording = api.recordPlayer(playerId)
+        .radius(2)
+        .metadata("myplugin:fight_id", fightId.toString())
+        .start();
 
-// After the session seals and the storage backend publishes it
-api.query(SessionFilter.all().withMetadata(metadata), 0, 20)
+// Later, on the server thread
+recording.stop()
+        .thenCompose(saved -> api.search().metadata(saved.metadata()).execute())
         .thenAccept(sessions -> {
             for (var session : sessions) {
                 logger.info(session.id() + " " + session.metadata());
@@ -32,9 +32,9 @@ runs asynchronously. Schedule Bukkit work on the server thread from your callbac
 
 Metadata is exposed on `ReplaySession.metadata()` and `ReplaySource.meta().metadata()`.
 It is stored in the sealed manifest and indexed by SQLite or MongoDB, so it survives
-local index rebuilds and shared-storage downloads. MongoDB queries see it after the
-background upload finishes. Sealing completes before asynchronous catalog publication,
-so an immediate query after `close()` may not include the recording yet. Use a bounded asynchronous retry if needed. Metadata is fixed at recording creation and cannot be
+local index rebuilds and shared-storage downloads. With MongoDB, `stop()` waits for the verified upload
+and catalog publication. You can query immediately after successful completion.
+Metadata is fixed at recording creation and cannot be
 edited after starting. Custom tracks remain available for time-varying plugin data.
 
 Each recording accepts up to 32 entries. Keys are at most 128 characters and follow

@@ -11,6 +11,22 @@ contract lives in `api/`. The `:paper-api` module in `platforms/paper/api/` adds
 exposes the **typed event timeline and your registered custom tracks**. It does not expose chunk snapshots, skins, or
 visual frames through `ReplaySource`.
 
+## Imports and migration
+
+Keep `studio.mevera.relive.api.ReliveApi` as your service entry point. Recompile plugins built against
+the previous flat packages, including listeners. Recordings need no conversion.
+
+| Package | Use it for |
+| --- | --- |
+| `studio.mevera.relive.api.recording` | `ReplayRecorder`, `Profile`, regions, camera and nametag options |
+| `studio.mevera.relive.api.search` | `ReplaySession` summaries, `ReplaySearch` and `SessionFilter` |
+| `studio.mevera.relive.api.playback` | `ReplaySource`, frames, file metadata and verification |
+| `studio.mevera.relive.api.timeline` | Recorded entries, annotations and timeline markers |
+| `studio.mevera.relive.api.track` | Custom track descriptors, codecs, readers and writers |
+| `studio.mevera.relive.api.exception` | Operational failures and their reason codes |
+| `studio.mevera.relive.paper.api` | `RelivePlayback` service and live `PlaybackSession` controls |
+| `studio.mevera.relive.paper.api.event` | Paper events and `ReplayExitReason` |
+
 ## Use the installed jar
 
 If you have the plugin jar, put a copy in your development project's `libs/` folder. Keep the dependency compile-only. Paper loads Relive on the server.

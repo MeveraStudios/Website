@@ -15,7 +15,16 @@ against the requesting player before starting playback. Resolve the service thro
 ```java
 var playback = getServer().getServicesManager().load(RelivePlayback.class);
 if (playback != null && belongsToViewer(match, viewer.getUniqueId())) {
-    playback.play(viewer, match.id(), () -> isEnabled() && viewer.hasPermission("myplugin.replays"));
+    playback.play(viewer, match.id(), () -> isEnabled() && viewer.hasPermission("myplugin.replays"))
+            .thenCompose(visit -> {
+                visit.pause();
+                visit.speed(0.5);
+                return visit.seek(visit.duration().dividedBy(2)).thenRun(visit::resume);
+            })
+            .exceptionally(error -> {
+                getLogger().log(Level.WARNING, "Could not start or seek the replay", error);
+                return null;
+            });
 }
 ```
 
@@ -26,10 +35,30 @@ during entry and playback. Keep it cheap and free of IO. Returning false stops a
 Relive still verifies the file, applies its world policy, fires the cancellable entry event and
 restores the viewer. This does not grant command, search or administrative permissions.
 
+### Controlling a visit
+
+`play` now returns a future of `PlaybackSession`. It completes after the first rendered frame. A denied,
+cancelled or failed entry completes exceptionally. Use `playback.current(viewer)` for a started visit
+and `playback.isWatching(viewer)` for a quick check. A handle belongs to one visit only.
+
+| Operation | Behavior |
+| --- | --- |
+| `id()`, `position()`, `duration()` | Recording UUID and replay-relative times as `Duration` |
+| `pause()`, `resume()`, `paused()` | Pause, continue or inspect the clock. Resuming at the end restarts playback. |
+| `speed()`, `speed(multiplier)` | Read or set a finite multiplier above zero and up to 8 |
+| `seek(time)`, `forward(amount)`, `rewind(amount)` | Move to a time or by a nonnegative interval, rounded to a tick |
+| `follow(playerId)`, `unfollow()` | Attach to a visible recorded player by UUID or release the camera |
+| `stop()` | Request normal exit and viewer restoration |
+
+Run controls on the server thread. Seek futures complete after the scene is restored. Chain another seek
+with `thenCompose`. An overlapping seek fails with `BUSY`, an expired handle fails with `ENDED`, and
+an out-of-range time fails with `IllegalArgumentException`. Never block the server thread on these futures.
+Use the playback end event to observe the final exit reason.
+
 ## Lifecycle events and ownership
 
 The Relive Paper API jar contains `ReliveSessionStartEvent`, `ReliveAnnotationAddedEvent`, `ReliveSessionEndEvent`,
-`ReliveReplayEnterEvent`, `RelivePlaybackStartEvent`, `ReliveReplayExitEvent` and `RelivePlaybackEndEvent` in `studio.mevera.relive.paper`. Register a Bukkit listener normally.
+`ReliveReplayEnterEvent`, `RelivePlaybackStartEvent`, `ReliveReplayExitEvent` and `RelivePlaybackEndEvent` in `studio.mevera.relive.paper.api.event`. Register a Bukkit listener normally.
 Events include sessions started through commands and other plugins, so filter by session ID when needed. Start is fired
 inside `start()`. End includes a nullable failure. The close future is the direct completion signal for sessions your
 plugin owns. End delivery can be missed during shutdown.

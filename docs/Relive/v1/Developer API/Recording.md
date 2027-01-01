@@ -13,29 +13,28 @@ Coordinates supplied to `Region` are **inclusive chunk coordinates**. Convert bl
 
 | Shape      | Call                                                                        | What follows                                                                                                                     |
 |------------|-----------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------|
-| Player     | `api.player(playerUuid, options)`                                           | A moving region centered on the player. Nearby players enter and leave as the region shifts. The target must be online at start. |
-| Fixed area | `api.area(region, AreaCaptureOptions.builder().build())`                    | A fixed rectangle. Players can enter after start.                                                                                |
-| Fight      | `api.area(region, AreaCaptureOptions.builder().fight(ids, radius).build())` | The union of the listed players' moving regions. The listed players must be online in the region's world at start.               |
+| Player     | `api.recordPlayer(playerUuid).radius(2).build()`                                           | A moving region centered on the player. Nearby players enter and leave as the region shifts. The target must be online at start. |
+| Fixed area | `api.recordArea(region).build()`                    | A fixed rectangle. Players can enter after start.                                                                                |
+| Fight      | `api.recordArea(region).fight(ids, radius).build()` | The union of the listed players' moving regions. The listed players must be online in the region's world at start.               |
 
 For fight capture, `region` supplies the world. Its chunk rectangle is not the fight boundary. Keep participant IDs
 distinct. The start event reports the initial roster. Fixed area recordings admit players who enter later and include
 their IDs in the sealed roster.
 
 ```java
-var target = api.player(playerId, PlayerCaptureOptions.builder()
+var target = api.recordPlayer(playerId)
         .profile(Profile.NORMAL)
-        .radiusChunks(2)
-        .maxDuration(Duration.ofMinutes(2))
+        .radius(2)
+        .duration(Duration.ofMinutes(2))
         .autoStopOnDeath(true)
-        .build());
-target.start();
+        .start();
 UUID id = target.id();
 
 var region = new Region(world.getUID(), -2, -2, 2, 2);
-var match = api.area(region, AreaCaptureOptions.builder()
+var match = api.recordArea(region)
         .profile(Profile.FULL)
-        .maxDuration(Duration.ofMinutes(10))
-        .build()).start();
+        .duration(Duration.ofMinutes(10))
+        .start();
 ```
 
 Creating a handle does not begin capture or consume a recording slot. `start()` does. A handle starts once. `id()` is
@@ -69,7 +68,7 @@ tick. The public `ReplaySource` still does not expose its visual tracks.
 and fight handles have nothing to prepare.
 
 ```java
-var round = api.area(region, AreaCaptureOptions.builder().build());
+var round = api.recordArea(region).build();
 CompletableFuture<Void> ready = round.prepare();
 // Kickoff can happen while preparation is pending.
 round.start();
