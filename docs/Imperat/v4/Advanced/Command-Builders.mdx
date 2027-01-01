@@ -15,12 +15,12 @@ Let's imagine having a command-class that represents a simple command like this:
 public class HelloCommand {
     @Execute
     public void execute(PLATFORMSOURCE source) {
-        source.sendMessage("Hello, World!");
+        source.reply("Hello, World!");
     }
 
     @Execute
     public void executeWithUsername(PLATFORMSOURCE source, String username) {
-        source.sendMessage("Hello, " + username + "!");
+        source.reply("Hello, " + username + "!");
     }
 }
 ```
@@ -34,10 +34,10 @@ import studio.mevera.imperat.command.Command;
 PLATFORMIMPERAT imperat = ...;
 
 Command<PLATFORMSOURCE> command = Command.create(imperat, "hello")
-    .defaultExecutor((source, args) -> {
+    .defaultExecution((source, context) -> {
         // this defines the default behavior of the command when executed without any subcommands or arguments
         // aka the default-pathway of the command
-        source.sendMessage("Hello, World!");
+        source.reply("Hello, World!");
     })
     .pathway(
         CommandPathway.<PLATFORMSOURCE>builder()
@@ -46,7 +46,7 @@ Command<PLATFORMSOURCE> command = Command.create(imperat, "hello")
         )
         .execute((source, context)-> {
             String username = context.getArgument("username");
-            source.sendMessage("Hello, " + username + "!");
+            source.reply("Hello, " + username + "!");
         })
     )
     .build();
@@ -64,7 +64,7 @@ However, both methods require you to specify the `ArgumentType` of the argument.
 
 For example, to create a required text argument named "username", you can do the following:
 ```java
-Argument<String> argument = Argument.required("username", ArgumentTypes.string())
+Argument<PLATFORMSOURCE> argument = Argument.<PLATFORMSOURCE, String>required("username", ArgumentTypes.string())
 // options in the builder
 .description("The username of the player")
 .permission(PermissionsData.of("imperat.command.hello.username"))
@@ -75,13 +75,13 @@ Argument<String> argument = Argument.required("username", ArgumentTypes.string()
         .map(user -> user.getName())
         .collect(Collectors.toList());
 })
-.validate(yourArgValidator) // you can provide your own `ArgumentValidator` to validate the PARSED argument value before execution
+.validate(yourArgValidator) // you can provide your own `ArgValidator` to validate the PARSED argument value before execution
 .build();
 ```
 
 If the argument is **optional**, you can also provide a default value that will be used if the argument is not provided during command execution:
 ```java
-Argument<String> argument = Argument.optional("username", ArgumentTypes.string())
+Argument<PLATFORMSOURCE> argument = Argument.<PLATFORMSOURCE, String>optional("username", ArgumentTypes.string())
 //...
 .defaultValue("defaultUsername") // you can provide a default value, this is ONLY USEFUL for optional arguments, which will be used if the argument is not provided during execution
 .build();
@@ -95,7 +95,7 @@ which takes a string representing the flag name as an argument.
 The method `Argument#flag` requires an extra parameter that represents the `ArgumentType` of the flag value.
 :::
 
-Here's an example of a **ban** with the syntax: `/ban <username> [reason]`
+Here's an example of a **ban** with the syntax: `/ban <username> [reason] [-silent]`
 ```java
 PLATFORMIMPERAT imperat = ...;
 
@@ -142,24 +142,40 @@ Command.create(imperat, "ban")
 ```
 
 
+## Cooldowns and Confirmation
+A pathway has the same options as an annotated method. `cooldown(...)` does what [@Cooldown](/docs/Imperat/@Cooldown) does, and `confirm(...)` does what [@Confirm](/docs/Imperat/@Confirm) does:
+
+```java
+CommandPathway.<PLATFORMSOURCE>builder()
+    .arguments(Argument.requiredText("arena"))
+    .cooldown(1, TimeUnit.MINUTES)
+    .confirm(15, TimeUnit.SECONDS, "arena.noconfirm") // the permission is optional
+    .execute((source, context) -> {
+        String arena = context.getArgument("arena");
+        source.reply("Arena " + arena + " was reset.");
+    });
+```
+
+`confirm(...)` needs Imperat 4.5.0 or newer.
+
 ## Building Subcommands
-You can build subcommands using the `Command.Builder#subcommand` method, which takes another `Command` object as an argument.
+You can build subcommands using the `Command.Builder#subCommand` method, which takes another `Command` object as an argument.
 For example, to create a subcommand `special` under the `hello` command,
 
 ```java
 PLATFORMIMPERAT imperat = ...;
 
 Command<PLATFORMSOURCE> specialSubcommand = Command.create(imperat, "special")
-    .defaultExecutor((source, args) -> {
-        source.sendMessage("This is a special subcommand!");
+    .defaultExecution((source, context) -> {
+        source.reply("This is a special subcommand!");
     })
     .build();
 
 Command<PLATFORMSOURCE> helloCommand = Command.create(imperat, "hello")
-    .defaultExecutor((source, args) -> {
-        source.sendMessage("Hello, World!");
+    .defaultExecution((source, context) -> {
+        source.reply("Hello, World!");
     })
-    .subcommand(specialSubcommand) // this adds the `special` subcommand under the `hello` command
+    .subCommand(specialSubcommand) // this adds the `special` subcommand under the `hello` command
     .build();
 ```
 

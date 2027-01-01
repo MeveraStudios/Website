@@ -24,6 +24,18 @@ imperat.execute();                    // uses System output
 imperat.execute(myConsoleLogger);     // uses a custom ConsoleLogger
 ```
 
+Each call reads **one line** and runs it. To keep reading until the input ends, use `executeNextLine`, which returns `false` at the end:
+
+```java
+while (imperat.executeNextLine(ConsoleLogger.SYSTEM)) {
+    // runs one command per line
+}
+```
+
+:::info{label="Since 4.5.0"}
+`executeNextLine` is new, and `execute()` can be called more than once. Blank lines are skipped. A line with an unknown command throws an `UnknownCommandException`. Catch it inside the loop to go on with the next line. At the end of the input, `execute()` throws a `NoSuchElementException`.
+:::
+
 ## Default Argument Types
 
 No platform-specific argument types are pre-registered. Only the core built-in types (String, Integer, Boolean, Double, Float, Long, Enum, UUID, etc.) are available.

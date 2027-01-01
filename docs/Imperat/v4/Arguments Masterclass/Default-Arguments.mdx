@@ -52,14 +52,14 @@ public class RankCommand {
 
 ## @DefaultProvider
 If your default value requires more complex logic or cannot be easily represented as a string,
- you can use the `@DefaultProvider` annotation to specify a method that will provide the default value.
+ you can use the `@DefaultProvider` annotation to specify a class that will provide the default value.
 
-But first, you have to create a class that will provide the default value, it must extend `OptionalValueSupplier` and implement the `supply` method:
+But first, you have to create a class that will provide the default value, it must implement `DefaultValueProvider` and its `provide` method:
 ```java
 public class ExampleDefaultProvider implements DefaultValueProvider {
 
     @Override
-    public @Nullable <S extends Source> String provide(
+    public @Nullable <S extends CommandSource> String provide(
             ExecutionContext<S> context,
             Argument<S> parameter
     ) {
@@ -87,11 +87,11 @@ public class RankCommand {
         source.reply("/rank <rank> setpermission <permission> [value]");
     }
 
-    @SubCommand(value = "setpermission", attachment = AttachmentMode.MAIN)
+    @SubCommand(value = "setpermission", attachTo = "<rank>")
     public class SetPermission {
 
         @Execute
-        public void setPermission(PLATFORMSOURCE source, Rank rank, String permission, @DefaultProvider(ExampleDefaultProvider.class) Boolean value) {
+        public void setPermission(PLATFORMSOURCE source, @InheritedArg Rank rank, String permission, @DefaultProvider(ExampleDefaultProvider.class) Boolean value) {
             // In a real implementation, you would set the specified player's rank here.
             rank.addPermission(permission, value);
             source.reply("Added permission '" + permission + "' with value '" + value + "' to rank '" + rank.getName() + "'");
@@ -119,13 +119,21 @@ By overriding the `getDefaultValueProvider` method in your custom argument type.
 
 For example, if you have a custom `Rank` argument type, you can provide a default value like this:
 ```java
-public class RankArgumentType implements ArgumentType<PLATFORMSOURCE, Rank> {
-
-    // other methods...
+public class RankArgumentType extends SimpleArgumentType<PLATFORMSOURCE, Rank> {
 
     @Override
-    public @Nullable Rank getDefaultValueProvider() {
-        return new Rank("defaultRank");
+    public Rank parse(
+            CommandContext<PLATFORMSOURCE> context,
+            Argument<PLATFORMSOURCE> argument,
+            String input
+    ) throws CommandException {
+        return yourRankRegistry.getRank(input);
+    }
+
+    @Override
+    public DefaultValueProvider getDefaultValueProvider() {
+        // The text is parsed like one that the user typed.
+        return DefaultValueProvider.of("member");
     }
 
 }

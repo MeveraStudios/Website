@@ -85,7 +85,7 @@ public class TotalCommand {
 
     @Execute
     public void calculateSum(PLATFORMSOURCE source, int a, int b) {
-        source.sendMessage("The sum of " + a + " and " + b + " = " + (a + b));
+        source.reply("The sum of " + a + " and " + b + " = " + (a + b));
     }
 }
 ```
@@ -113,7 +113,7 @@ public class TellCmd {
 }
 ```
 
-- `@Greedy` captures all remaining input as a single string (multi-word messages)
+- `@Greedy` captures all remaining input as a single string, exactly as it was typed (multi-word messages)
 - `Player` as a parameter type automatically resolves the player — this restricts the command to players only
 - Multiple `@Execute` methods create different pathways for the same command
 
@@ -123,9 +123,9 @@ public class TellCmd {
 Yes, each defines a different pathway. Just ensure each has a unique parameter structure.
 
 **Can I use quotes instead of `@Greedy` for multi-word arguments?**
-Yes. Both double (`"`) and single (`'`) quotes work: `/tell player1 "Hello there!"`
+Yes. Both double (`"`) and single (`'`) quotes work: `/tell player1 "Hello there!"`. This is for a `String` without `@Greedy`. A greedy text keeps the quotes. See [String Modes](/docs/Imperat/String-Modes).
 
 **Why does `Player` work as a source parameter?**
-In v4 Imperat, `ExecutionContext.provideSource(Type)` resolves derived-source views through a fixed chain: `S`-identity → registered `SourceProvider` → `source.origin()` instance check → registered `ContextArgumentProvider` → throw. Each platform builder pre-registers gating-aware `ContextArgumentProvider`s for the standard derived-source views — `Player` only when the executor isn't console, `ConsoleCommandSender` only when it is, etc. — so they Just Work at any `@Execute` parameter slot. If you want explicit control over how a specific type resolves, register a `SourceProvider<S, R>` via `.sourceProvider(Class, SourceProvider)` — it slots in BEFORE the origin/context-argument defaults.
+In v4 Imperat, `ExecutionContext.provideSource(Type)` resolves derived-source views through a fixed chain: `S`-identity → registered `SourceProvider` → `source.origin()` instance check → registered `ContextArgumentProvider` → throw. Each platform builder registers `SourceProvider`s for the standard types, such as `Player` only when the executor isn't the console and `ConsoleCommandSender` only when it is. So they work in the first parameter of any `@Execute` method. To control how a type resolves, register your own with `.sourceProvider(Class, SourceProvider)`, which replaces the default.
 
 > See [Custom Sources](../Execution-Pipeline/Custom-Sources) if you want your OWN class to flow through the framework as the canonical source type.

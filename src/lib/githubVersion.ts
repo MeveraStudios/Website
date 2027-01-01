@@ -1,5 +1,5 @@
 /**
- * Resolves the latest released version of a GitHub repository in the browser.
+ * Resolves the latest released version and the snapshot version of a GitHub repository in the browser.
  *
  * The published release marked "latest" wins. Repositories without any release fall back to
  * their highest version tag. Answers are cached briefly, and the last known one is served when
@@ -7,7 +7,9 @@
  */
 
 const API_URL = 'https://api.github.com/repos';
+const RAW_URL = 'https://raw.githubusercontent.com';
 const CACHE_PREFIX = 'mevera:latest-tag:';
+const SNAPSHOT_CACHE_PREFIX = 'mevera:snapshot-version:';
 
 export const CACHE_TTL_MS = 10 * 60 * 1000;
 
@@ -97,29 +99,68 @@ async function requestLatestTag(repository: string, sources: VersionSources): Pr
   return highestTag(tags.map(({ name }) => name));
 }
 
-export function fetchLatestTag(
-  owner: string,
-  repo: string,
-  sources: VersionSources = browserSources(),
+/** The `baseVersion` that a Gradle build script declares, or null if it declares none. */
+export function parseBaseVersion(buildScript: string): string | null {
+  return /^\s*(?:val|def)\s+baseVersion\s*=\s*["']([^"']+)["']/m.exec(buildScript)?.[1] ?? null;
+}
+
+async function requestSnapshotVersion(repository: string, sources: VersionSources): Promise<string | null> {
+  // HEAD is the default branch, the one that publishes the snapshots.
+  const response = await sources.fetch(`${RAW_URL}/${repository}/HEAD/build.gradle.kts`);
+  if (!response.ok) return null;
+  const baseVersion = parseBaseVersion(await response.text());
+  return baseVersion && `${baseVersion}-SNAPSHOT`;
+}
+
+/** Answers from the cache while it is fresh, and from its last known value when the request fails. */
+function resolveCached(
+  key: string,
+  sources: VersionSources,
+  request: () => Promise<string | null>,
 ): Promise<string | null> {
-  const repository = `${owner}/${repo}`;
-  const key = `${CACHE_PREFIX}${repository.toLowerCase()}`;
   const cached = readCache(sources.storage, key);
   if (cached && sources.now() - cached.fetchedAt < CACHE_TTL_MS) {
     return Promise.resolve(cached.tag);
   }
 
   // Several snippets on one page share a single request.
-  let request = pending.get(key);
-  if (!request) {
-    request = requestLatestTag(repository, sources)
+  let running = pending.get(key);
+  if (!running) {
+    running = request()
       .catch(() => null)
       .then((tag) => {
         if (tag) writeCache(sources.storage, key, { tag, fetchedAt: sources.now() });
         return tag ?? cached?.tag ?? null;
       })
       .finally(() => pending.delete(key));
-    pending.set(key, request);
+    pending.set(key, running);
   }
-  return request;
+  return running;
+}
+
+export function fetchLatestTag(
+  owner: string,
+  repo: string,
+  sources: VersionSources = browserSources(),
+): Promise<string | null> {
+  const repository = `${owner}/${repo}`;
+  return resolveCached(`${CACHE_PREFIX}${repository.toLowerCase()}`, sources, () =>
+    requestLatestTag(repository, sources),
+  );
+}
+
+/**
+ * The version of the snapshots that a repository publishes: the `baseVersion` in the
+ * `build.gradle.kts` of its default branch, followed by `-SNAPSHOT`. It cannot be derived from the
+ * release tags, because only the build script says which version the next builds carry.
+ */
+export function fetchSnapshotVersion(
+  owner: string,
+  repo: string,
+  sources: VersionSources = browserSources(),
+): Promise<string | null> {
+  const repository = `${owner}/${repo}`;
+  return resolveCached(`${SNAPSHOT_CACHE_PREFIX}${repository.toLowerCase()}`, sources, () =>
+    requestSnapshotVersion(repository, sources),
+  );
 }

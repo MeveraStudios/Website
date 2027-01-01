@@ -133,6 +133,14 @@ In other words: Imperat passes only the arguments it has values for, and Kotlin 
 
 ---
 
+### With `@Async`
+
+:::info{label="Changed in 4.5.0"}
+`@Async` also works on a method with default values. Before, such a method ran on the thread of the sender.
+:::
+
+---
+
 ## Suspend Commands
 
 Marking a command method as `suspend` allows you to call suspending functions directly inside your command handler - for example, making non-blocking database queries or API calls without blocking the server thread.

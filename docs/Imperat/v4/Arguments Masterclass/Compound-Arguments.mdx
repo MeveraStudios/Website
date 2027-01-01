@@ -23,7 +23,7 @@ public final class Point3D {
     public final double y;
     public final double z;
 
-    public Point2D(double x, double y, double z) {
+    public Point3D(double x, double y, double z) {
         this.x = x;
         this.y = y;
         this.z = z;
@@ -113,7 +113,7 @@ For example, you can specify the format for the `coordinates` argument as follow
 public class TeleportCommand {
 
     @Execute
-    public void teleport(PLATFORMSOURCE source, @Format("<x> <y> <z>") Point3D coordinates) {
+    public void teleport(Player source, @Format("<x> <y> <z>") Point3D coordinates) {
         // In a real implementation, you would teleport the player to the specified coordinates here.
         Location location = new Location(source.getWorld(), coordinates.x, coordinates.y, coordinates.z);
         source.teleport(location);
@@ -121,3 +121,22 @@ public class TeleportCommand {
     
 }
 ```
+
+## Compound Arguments as Flags
+
+:::info{label="Since 4.5.0"}
+A value flag can take a value of several words too. In earlier versions, a flag value was always one word.
+:::
+
+```java
+@RootCommand("summon")
+public class SummonCommand {
+
+    @Execute
+    public void summon(PLATFORMSOURCE source, String mob, @Flag("at") Point3D position) {
+        // /summon zombie -at 10 64 20
+    }
+}
+```
+
+See [Command Flags](/docs/Imperat/Flag-Arguments) for details.

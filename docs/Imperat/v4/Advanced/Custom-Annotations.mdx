@@ -22,13 +22,13 @@ public @interface AdminOnly {
 ## Creating an Annotation Replacer
 Next, you need to create an `AnnotationReplacer` that tells Imperat how to replace the `@AdminOnly` annotation with a supported annotation.
 ```java
-import studio.mevera.imperat.command.annotations.*;
-import studio.mevera.imperat.command.AnnotationFactory;
+import studio.mevera.imperat.annotations.base.AnnotationFactory;
+import studio.mevera.imperat.annotations.types.Permission;
 import java.util.List;
 
 PLATFORMIMPERAT imperat = PLATFORMIMPERAT.builder()
     .annotationReplacer(AdminOnly.class, (element, annotation) -> {
-        // Replace @AdminOnly with @Permission("admin.permission")
+        // Replace @AdminOnly with @Permission("command.admin")
         String permission = "command.admin";
         
         // Generate built-in annotations

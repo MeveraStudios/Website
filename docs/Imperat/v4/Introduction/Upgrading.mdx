@@ -1,0 +1,48 @@
+---
+title: Upgrading to 4.5.0
+description: What changes when you update from Imperat 4.1 to 4.5.0, and what to check in your code.
+order: 3
+---
+
+# Upgrading to 4.5.0
+
+Most projects can change the version and are done. Some things behave differently, though. Go through this list once before you update.
+
+## Check These First
+
+| If you ... | Then ... |
+|---|---|
+| use **Paper 1.20.6 to 1.21.3** | create `BukkitImperat` in `onEnable()`. See [Bukkit](/docs/Imperat/Bukkit). |
+| set a **`globalCoordinator`** | check it. Earlier versions ignored it, and it takes effect now. See [Configuring Imperat](/docs/Imperat/Configuring-Imperat#global-command-coordinator). |
+| use **`@Greedy String`** | expect the text exactly as it was typed, with quotes and double spaces. See [Greedy Arguments](/docs/Imperat/Greedy-Arguments). |
+| override **`provideAsynchronously`** | make sure that the future never waits for the main thread. Every platform uses it now. See [Suggestions](/docs/Imperat/Suggestions#slow-suggestions). |
+| escape **`$` or `\`** in placeholder values | remove the escape. See [Responses Guide](/docs/Imperat/Responses%20Guide). |
+| return a **`CompletableFuture`** from a command | expect its failure in your exception handlers, and `executeAsync` to wait for it. See [Return Resolvers](/docs/Imperat/Return-Resolvers#returning-a-future). |
+| wrote your own **Brigadier manager** | return a new instance from `flagValueArgumentType()` on every call. |
+
+## What Behaves Differently
+
+- **Broken command classes fail.** `registerCommand` throws an `InvalidCommandClassException` instead of logging a line. See [When Registration Fails](/docs/Imperat/RegisteringYourCommand#when-registration-fails).
+- **Quotes behind `=` are removed.** `--reason='very rude'` now means the same as `--reason 'very rude'`. See [Command Flags](/docs/Imperat/Flag-Arguments#writing-the-value).
+- **Flags in an optional text are recognised.** In `/ban Steve being rude -silent`, the flag no longer becomes part of the reason. See [Where Flags Can Stand](/docs/Imperat/Flag-Arguments#where-flags-can-stand).
+- **Subcommand names win over values.** See [Subcommands](/docs/Imperat/Subcommands#subcommand-names-and-values).
+- **Players no longer see console-only commands** in their completions, and the other way round. See [Custom Sources](/docs/Imperat/Custom-Sources#hiding-commands-a-source-cannot-use).
+- **A future argument that cannot be parsed** fails with the original exception. See [Supported Types](/docs/Imperat/Supported-Types).
+- **Minestom** is no longer a dependency of `imperat-minestom`. Add it yourself. See [Minestom](/docs/Imperat/Minestom).
+
+## What Is New
+
+| Feature | Page |
+|---|---|
+| Choose which quotes a `String` accepts | [String Modes](/docs/Imperat/String-Modes) |
+| Ask before a dangerous command runs | [@Confirm](/docs/Imperat/@Confirm) |
+| Tooltips for suggestions | [Suggestions](/docs/Imperat/Suggestions#tooltips) |
+| Derive a type from another one without a class | [Custom Arguments](/docs/Imperat/Custom-Arguments#deriving-a-type-from-another-one) |
+| Flags with a value of several words | [Command Flags](/docs/Imperat/Flag-Arguments#values-of-several-words) |
+| Translate every message in one place | [Responses Guide](/docs/Imperat/Responses%20Guide#texts-that-depend-on-the-reader) |
+| Keep cooldowns in a database | [@Cooldown](/docs/Imperat/@Cooldown#storing-cooldowns) |
+| Choose the threads for suggestions | [Configuring Imperat](/docs/Imperat/Configuring-Imperat#suggestion-executor) |
+| Register commands from a Paper bootstrapper | [Bukkit](/docs/Imperat/Bukkit#registering-from-a-bootstrapper) |
+| Colors and red marks for your own types | [Bukkit](/docs/Imperat/Bukkit#brigadier-types-for-your-own-arguments), [Velocity](/docs/Imperat/Velocity#brigadier-integration) |
+| Autocomplete, choices, limits and permissions on Discord | [JDA](/docs/Imperat/JDA#slash-options) |
+| Find broken command classes while compiling | [Annotation Processor](/docs/Imperat/Annotation-Processor) |

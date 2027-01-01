@@ -1,0 +1,79 @@
+---
+title: "Annotation Processor"
+description: "Find broken command classes while you compile instead of when your application starts."
+order: 8
+---
+# Annotation Processor
+
+:::info{label="Since 4.5.0"}
+The module `imperat-processor` is new and optional. Your commands work the same without it.
+:::
+
+Imperat reads your annotations when a command is registered. A mistake, such as a greedy argument that is not the last one, normally shows up when your application starts. The annotation processor checks the same rules **while you compile** and reports the mistake at the line that is wrong.
+
+## Setup
+
+Add the module as an annotation processor, in the same version as `imperat-core`. It is only used by the compiler, so do not shade it.
+
+<Tabs defaultValue="gradle-kotlin" group="java-build-tools">
+    <CodeTabItem value="maven" label="Maven" language="xml">{`
+
+        <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-compiler-plugin</artifactId>
+            <configuration>
+                <annotationProcessorPaths>
+                    <path>
+                        <groupId>studio.mevera</groupId>
+                        <artifactId>imperat-processor</artifactId>
+                        <version>\${imperat.version}</version>
+                    </path>
+                </annotationProcessorPaths>
+            </configuration>
+        </plugin>
+
+        `}</CodeTabItem>
+    <CodeTabItem value="gradle-groovy" label="Gradle (Groovy)" language="groovy">{`
+
+        dependencies {
+            annotationProcessor "studio.mevera:imperat-processor:$imperatVersion"
+        }
+
+        `}</CodeTabItem>
+    <CodeTabItem value="gradle-kotlin" label="Gradle (Kotlin)" language="kotlin">{`
+
+        dependencies {
+            annotationProcessor("studio.mevera:imperat-processor:$imperatVersion")
+        }
+
+        `}</CodeTabItem>
+</Tabs>
+
+`imperatVersion` stands for the version you use. The latest one is shown in [Getting Started](/docs/Imperat/getting-started).
+
+For Kotlin classes, use [kapt](https://kotlinlang.org/docs/kapt.html): `kapt("studio.mevera:imperat-processor:$imperatVersion")`.
+
+## What It Reports
+
+- An **error** means that registering this class always fails. Your build stops.
+- A **warning** means that the command does not do what its annotations say, for example a `@Range` on a flag. It is also used when only something at runtime could make the class work, such as an annotation replacer.
+
+## What It Cannot See
+
+Some things are only known at runtime. These mistakes still show up when you register the command:
+
+- an argument type that was not registered,
+- arguments of several methods that are ambiguous together,
+- a wrong order in the syntax of a `@PathwayCommand`.
+
+So a clean build does not promise that a registration works. See [When Registration Fails](/docs/Imperat/RegisteringYourCommand#when-registration-fails).
+
+## Turning Errors Into Warnings
+
+If an error gets in your way, pass the option `-Aimperat.warnings=true` to the compiler. With Gradle:
+
+```kotlin
+tasks.withType<JavaCompile>().configureEach {
+    options.compilerArgs.add("-Aimperat.warnings=true")
+}
+```

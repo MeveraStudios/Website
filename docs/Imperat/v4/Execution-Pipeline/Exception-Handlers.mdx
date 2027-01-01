@@ -38,7 +38,7 @@ while if the same exception is thrown during the execution of any other command,
 ## Global Exception Handler Example
 In this example, we have a global exception handler that handles `PermissionDeniedException` exceptions.
 We can create and register the exception handler in two ways, either while building the `PLATFORMIMPERAT` instance, 
-or by using the `registerGlobalExceptionHandler` method of the `PLATFORMIMPERAT` instance, which takes a class; This class is expected to have 
+or by using the `registerGlobalExceptionHandlers` method of the `PLATFORMIMPERAT` instance, which takes an object. Its class is expected to have 
 methods annotated with `@ExceptionHandler` to be registered as global exception handlers.
 
 ### While Building `PLATFORMIMPERAT` Instance
@@ -50,7 +50,7 @@ PLATFORMIMPERAT imperat = PLATFORMIMPERAT.builder()
     .build();
 ```
 
-### Using `registerGlobalExceptionHandler` Method
+### Using `registerGlobalExceptionHandlers` Method
 Let's create a class named `GlobalErrorHandlers` that contains our global exception handler method:
 ```java
 public class GlobalErrorHandlers {
@@ -70,15 +70,15 @@ imperat.registerGlobalExceptionHandlers(new GlobalErrorHandlers());
 
 ## Self-Handling Exceptions
 They are exceptions that can handle themselves without the need for registering an exception handler for them.
-To make an exception self-handling, the exception class must implement the `SelfHandlingException` interface and implement the `handle` method, 
+To make an exception self-handling, the exception class must extend `SelfHandlingException` and implement the `handle` method, 
 which contains the logic for handling the exception.
 
 Here's an example of a self-handling exception:
 ```java
 public class CustomException extends SelfHandlingException {
     @Override
-    public void handle(PLATFORMSOURCE source, CommandContext<PLATFORMSOURCE> commandContext) {
-        // Handle the exception logic here
+    public <S extends CommandSource> void handle(CommandContext<S> context) {
+        context.source().error("That did not work.");
     }
 }
 ```
@@ -89,4 +89,10 @@ the `handle` method will be called to handle the exception without the need for 
 :::note
 Self-Handling exceptions behave like registered **global** exception-handlers, 
 as they can handle themselves regardless of the command being executed.
+:::
+
+## Errors of Asynchronous Commands
+
+:::info{label="Since 4.5.0"}
+If a method returns a `CompletionStage`, an exception in it reaches your exception handlers as well. Before, it was lost. See [Return Resolvers](/docs/Imperat/Return-Resolvers#returning-a-future).
 :::

@@ -76,7 +76,7 @@ public class GitCommand {
 
 ### Value Flags with custom types
 Value flags can also be used with custom types, as long as those types have a registered `ArgumentType`.
-Let's say we set a custom `ArgumentType` for `Duration`, we can then use that type as a value for a flag:
+`Duration` is one of the [supported types](/docs/Imperat/Supported-Types), so it can be the value of a flag without any setup:
 
 ```java
 @RootCommand("motd")
@@ -95,7 +95,7 @@ public class MotdCommand {
     ) {
         // /motd [-time <value>] <message...>
         source.reply("Message: '" + message + "'");
-        source.reply("Duration: '" + JavaDurationParser.formatDuration(time) + "'");
+        source.reply("Duration: '" + time.toHours() + " hours'");
     }
 }
 ```
@@ -107,6 +107,76 @@ This also applies on other annotations.
 :::
 
 
+### Writing the Value
+The value can stand behind the flag as its own word, or behind a `=`. All of these set `message` to `very rude`:
+
+```
+/git commit -m "very rude"
+/git commit -m="very rude"
+/git commit --message='very rude'
+```
+
+Without quotes, the value ends at the next space.
+
+:::info{label="Changed in 4.5.0"}
+Quotes behind `=` are removed, as in the examples above. In earlier versions, they stayed in the value and the space split it. Quotes that do not surround the whole value are kept, as in `-m='very'rude`.
+
+Which quotes count is decided by the [String Mode](/docs/Imperat/String-Modes) of the parameter.
+:::
+
+### Values of Several Words
+
+:::info{label="Since 4.5.0"}
+A flag takes as many words as the argument type of its value reads.
+:::
+
+Suppose `Point3D` is a [compound argument](/docs/Imperat/Compound-Arguments) that reads three numbers:
+
+```java
+@RootCommand("summon")
+public class SummonCommand {
+
+    @Execute
+    public void summon(
+            PLATFORMSOURCE source,
+            @Named("mob") String mob,
+            @Flag("at") @Nullable Point3D position
+    ) {
+        // /summon zombie -at 10 64 20
+        // /summon -at 10 64 20 zombie
+    }
+}
+```
+
+`/summon zombie -at 10 64` fails, because the position is incomplete. Put a value of several words behind the flag and not behind a `=`.
+
+## Where Flags Can Stand
+Flags can stand before, between and behind the other arguments. They are also recognised inside a text that takes the rest of the line:
+
+```java
+@RootCommand("ban")
+public class BanCommand {
+
+    @Execute
+    public void ban(
+            PLATFORMSOURCE source,
+            @Named("player") String player,
+            @Named("reason") @Default("No reason given") @Greedy String reason,
+            @Switch("silent") boolean silent
+    ) {
+        // /ban Steve being rude -silent    reason = "being rude", silent = true
+        // /ban Steve -silent being rude    reason = "being rude", silent = true
+        // /ban Steve -silent               reason = "No reason given", silent = true
+    }
+}
+```
+
+:::info{label="Changed in 4.5.0"}
+This also works for an **optional** text. In earlier versions, the flag ended up in the reason.
+:::
+
+Each flag may be used once per command. Typing it again fails with `ResponseKey.DUPLICATE_FLAG`.
+
 ## Validating Flag Values
 
 :::info{label="Since 4.1.0"}
@@ -116,12 +186,12 @@ This also applies on other annotations.
 
 ## Combined Flags
 Combined flags are a convenient way to provide multiple flags in a single input.
-You do not need to do anything special to create short-hand flags, as they are automatically generated based on the name/aliases provided for a flag.
+You do not need to do anything special for this: it works for every flag with a name or alias of **one letter**.
 
-:::danger{label="READ THIS!"}
-When using combined flags, you must ensure that the individual flags being combined 
-are either ALL boolean flags (switches) or ALL value flags (true-flags) with same value-type.
-Combining a mix of boolean and value flags is not allowed and will result in a parsing error.
+:::note
+- Long names cannot be combined. `-terminalexitafter` is not the same as `-terminal -exitafter`.
+- If some of the combined flags take a value, the word behind them is the value of all of these. It therefore has to fit the type of each one.
+- Switches and value flags can be mixed. With a switch `-t` and a value flag `-a`, `/example -ta 5` turns `t` on and sets `a` to `5`.
 :::
 
 Quick example:
@@ -136,8 +206,6 @@ public class ExampleCommand {
         // /example -t -e
         // /example -te
         // /example -et
-        // /example -terminalexitafter
-        // /example -exitafterterminal
     }
 }
 ```
@@ -152,7 +220,6 @@ public class ExampleCommand {
         // /example -a <value> -b <value> (sets the value for alpha and beta separately)
         // /example -ab <value> (sets the same value for both alpha and beta)
         // /example -ba <value>
-        // /example -alpha<value> -beta<value>
     }
 }
 ```

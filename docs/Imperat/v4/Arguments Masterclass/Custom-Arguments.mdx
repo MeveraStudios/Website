@@ -67,16 +67,16 @@ And you have a registry of ranks that define the available ranks in your plugin.
 You want to create a mechanism that when a user inputs a rank name as an argument, it gets parsed into a `Rank` object that you can use in your command logic.
 and you would want the input to always be validated as an available rank otherwise an error message is sent to the user.
 
-To handle errors, create a custom exception extending `SelfHandledException`:
+To handle errors, create a custom exception extending `SelfHandlingException`:
 ```java
-public class UnknownRankException extends SelfHandledException {
+public class UnknownRankException extends SelfHandlingException {
     private final String input;
     public UnknownRankException(String input) {
         this.input = input;
     }
 
     @Override
-    public <S extends Source> void handle(
+    public <S extends CommandSource> void handle(
             CommandContext<S> context
     ) {
         var sender = context.source();
@@ -175,4 +175,38 @@ PLATFORMIMPERAT imperat = PLATFORMIMPERAT.builder()
 imperat.registerCommand(RankCommand.class);
 ```
 
+## Deriving a Type From Another One
 
+:::info{label="Since 4.5.0"}
+`ArgumentType#map` turns an existing type into a new one with one line, so most types do not need a class of their own.
+:::
+
+Many types only look something up by its name. Instead of a class like `RankArgumentType`, start from a type that already reads the input and say what to do with its value:
+
+```java
+PLATFORMIMPERAT imperat = PLATFORMIMPERAT.builder()
+    .argType(Rank.class, ArgumentTypes.<PLATFORMSOURCE>string()
+        .map(Rank.class, name -> yourRankRegistry.getRank(name))
+        .withSuggestions((context, argument) -> yourRankRegistry.getAllRanks().stream()
+            .map(Rank::getName)
+            .toList()))
+    .build();
+```
+
+1. `string()` reads the input and reports problems with it.
+2. `map` turns the `String` into a `Rank`. If your function returns `null`, the command fails with `ResponseKey.UNKNOWN_VALUE`, which says "Unknown Rank 'input'" by default.
+3. `withSuggestions` sets what is suggested. Leave it out to keep the suggestions of the original type.
+
+If the function needs to know who runs the command, or wants to fail with a message of its own, use the variant with the context. It may throw a `CommandException`:
+
+```java
+ArgumentTypes.<PLATFORMSOURCE>string().map(Arena.class, (context, name) -> {
+    Arena arena = arenas.find(name);
+    if (arena == null) {
+        throw new CommandException("There is no arena called '" + name + "'");
+    }
+    return arena;
+});
+```
+
+A `@Range` on a parameter with such a type checks the resulting value, not the original one.

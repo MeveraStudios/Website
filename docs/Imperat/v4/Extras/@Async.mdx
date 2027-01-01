@@ -77,7 +77,8 @@ For more details read the [Dependency Injection](/docs/Imperat/InstanceFactory) 
 
 ## Important Notes
 
-- The annotation takes **no parameters**. Just add `@Async` and you're done.
+- The executor is optional. A plain `@Async` uses `ForkJoinPool.commonPool()`.
+- On Kotlin, `@Async` also works for methods with default values since 4.5.0. Before, these ran on the thread of the sender.
 - Be careful with **thread safety** — don't access non-thread-safe objects from async methods.
 - Async methods may finish **after** the command call returns to the sender.
 
@@ -104,6 +105,7 @@ imperat.executeAsync(source, "balance")
 
 - The stage completes when the handler has finished, with the same error handling as `execute`.
 - An unknown command completes the stage exceptionally.
+- If the handler returns a `CompletionStage`, the stage waits for it too (since 4.5.0). See [Return Resolvers](/docs/Imperat/Return-Resolvers#returning-a-future).
 - Cancelling the stage does not stop a running handler.
 
 :::caution

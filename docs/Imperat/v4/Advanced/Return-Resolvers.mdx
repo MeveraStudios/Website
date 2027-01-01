@@ -26,10 +26,10 @@ public class ExampleReturnResolver extends BaseReturnResolver<PLATFORMSOURCE, St
     }
 
     @Override
-    public void resolve(ExecutionContext<PLATFORMSOURCE> context, MethodElement method, String result) {
+    public void handle(ExecutionContext<PLATFORMSOURCE> context, MethodElement method, String result) {
         // Here you can define how to handle the returned string.
         // For example, you could send it as a message to the user:
-        context.source().sendMessage(result);
+        context.source().reply(result);
     }
 }
 ```
@@ -55,7 +55,7 @@ You can also register return resolvers globally for specific return types.
 This means that any pathway-method that returns a value of that type will be handled by the registered return resolver, 
 without needing to specify it explicitly for each method.
 
-To register a global return resolver, you can use the `ReturnResolverRegistry` in your plugin's initialization code:
+To register a global return resolver, call `returnResolver(...)` on the builder:
 ```java
 PLATFORMIMPERAT imperat = PLATFORMIMPERAT.builder()
     .returnResolver(String.class, new ExampleReturnResolver())
@@ -75,4 +75,29 @@ the explicit return resolver will take precedence over the global one for that s
 :::danger{label="READ THIS"}
 If you set an explicit return resolver for a pathway-method, Ensure that the return type of the method **EXACTLY** matches 
 the type expected by the return resolver in its constructor.
+:::
+
+## Returning a Future
+
+:::info{label="Since 4.5.0"}
+If a method returns a `CompletionStage`, such as a `CompletableFuture`, the command counts as finished when the future does.
+:::
+
+```java
+@RootCommand("backup")
+public class BackupCommand {
+
+    @Execute
+    public CompletableFuture<Void> backup(PLATFORMSOURCE source) {
+        return CompletableFuture.runAsync(() -> backups.create())
+                .thenRun(() -> source.reply("The backup is done."));
+    }
+}
+```
+
+- If the future fails, the exception reaches your [exception handlers](/docs/Imperat/Exception-Handlers) like any other error of the command. A cancelled future counts as a failure too.
+- `imperat.executeAsync(...)` only completes when the future does.
+
+:::caution
+This holds for methods without a return resolver. If you register a resolver for the returned type, it is also responsible for a failure. Call `ImperatConfig#handleExecutionError` in it to get the usual error handling.
 :::

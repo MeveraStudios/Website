@@ -26,7 +26,7 @@ For example:
 ```java
 PLATFORMIMPERAT imperat = PLATFORMIMPERAT.builder()
     .build();
-imperat.listen(yourEventClass.class, (event) -> {
+imperat.listen(CommandPreProcessEvent.class, (event) -> {
     // This code will be executed every time a command is about to be processed.
     // You can access the command, the input, the source, etc... through the event object.
 }, Priority.NORMAL, ExecutionStrategy.SYNC);
@@ -36,14 +36,14 @@ In the example above, we are subscribing to the `CommandPreProcessEvent` event.
 The second parameter is a lambda function that will be executed every time the event is fired.
 The `Priority` parameter allows you to specify the order in which listeners are executed when multiple listeners are subscribed to the same event.
 It's a wrapper around an integer value, where higher values indicate higher priority.
-However, the class has some predefined constants for common priorities, such as `Priority.HIGHEST`, `Priority.HIGH`, `Priority.NORMAL`, `Priority.LOW`, and `Priority.LOWEST`.
+However, the class has some predefined constants for common priorities, such as `Priority.MAXIMUM`, `Priority.HIGH`, `Priority.NORMAL`, `Priority.LOW`, and `Priority.MINIMUM`.
 
 The `ExecutionStrategy` parameter allows you to specify whether the listener should be executed synchronously or asynchronously.
 `ExecutionStrategy.SYNC` means the listener will be executed in the same thread that fired the event,
  while `ExecutionStrategy.ASYNC` means the listener will be executed in a separate thread.
 
 ## Cancellable Events
-Some events are cancellable (The event class implements `Cancellable`), which means that you can prevent the default behavior associated with that event from occurring.
+Some events are cancellable (the event class implements `CancellableEvent`), which means that you can prevent the default behavior associated with that event from occurring.
 For example, the `CommandPreProcessEvent` is cancellable, which means that if you cancel it, the command will not be processed.
 To cancel an event, you can call the `event.setCancelled(true)` method within your event listener.
 

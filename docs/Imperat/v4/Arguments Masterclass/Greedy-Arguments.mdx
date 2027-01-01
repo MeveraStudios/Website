@@ -40,6 +40,10 @@ public class BroadcastCommand {
 }
 ```
 
+:::info{label="Changed in 4.5.0"}
+A greedy `String` arrives exactly as it was typed, with its quotes, double spaces and backslashes. `/broadcast "hello   world"` passes `"hello   world"` including the quotes. Earlier versions removed the quotes and joined the words with single spaces. If your code adds or strips quotes to work around that, remove this.
+:::
+
 There exist argument types that are designed to be greedy by nature.
 Meaning that they will automatically capture all remaining input without needing the `@Greedy` annotation, as explained in the next section.
 However, you can still use the `@Greedy` on those greedy-by-nature types if you want, for setting a limit on how many arguments to capture.
@@ -65,7 +69,7 @@ However, if you want to limit the number of arguments captured by these greedy t
 Suppose you have a custom argument type called `MessageArgumentType` that is designed to capture a message input from the user.
 You can implement it as a greedy argument.
 
-Creating the greedy custom argument type is a one-step job: extend `GreedyArgumentType<S, T>` and implement the `parse` method. The base class hard-wires the greedy contract for you — no need to override `isGreedy` or do any cursor handling. The framework joins all remaining tokens with a single space and hands them to you as a `String`.
+Creating the greedy custom argument type is a one-step job: extend `GreedyArgumentType<S, T>` and implement the `parse` method. The base class hard-wires the greedy contract for you — no need to override `isGreedy` or do any cursor handling. The framework joins all remaining words with a single space and hands them to you as a `String`. Quotes are already removed from it, unlike in a greedy `String` parameter.
 
 First, let's create our greedy type `Message`:
 ```java
@@ -122,7 +126,7 @@ syntax: `/example <phrase...>` with a limit of 3
 In this case, the `phrase` argument will capture "one two" as its value, even though the limit is 3, 
 because there are only 2 inputs provided after the command.
 
-- If the user enters flags after providing some inputs, as flags indicate the end of input for the greedy argument.
+- If the input contains flags of the command. They are taken out of the text, wherever they stand.
 Example: 
 input: `/shout HELLO WORLD -loud -bold`
 ```java
@@ -142,9 +146,7 @@ public class ShoutCommand {
     }
 }
 ```
-In the case above, the `message` argument will capture "HELLO WORLD" as its value, 
-and the flags `-loud` and `-bold` will not be included in the `message` argument, 
-even though it is greedy, because they indicate the end of input for the greedy argument.
+In the case above, `message` is "HELLO WORLD", and `loud` and `bold` are `true`. `/shout HELLO -loud WORLD -bold` gives the same result.
 
 - If the greedy-argument is not the last argument, while the input entered contains a value that can be parsed as the next argument,
  the greedy argument will stop capturing input at that point to allow the next argument to be parsed.
@@ -172,8 +174,7 @@ since it can be parsed as the next argument `repeat`,
 and greedy arguments will stop capturing input if they encounter an input that can be parsed as the next argument in the pathway.
 
 :::info
-Whether there's a limit on the greedy argument or not, if the user enters a flag after providing some inputs, 
-the greedy argument will stop capturing input at that point.
+Only the flags that the command declares are taken out of the text. Any other word that starts with `-` stays in it.
 :::
 
 :::danger{label="READ THIS"}
