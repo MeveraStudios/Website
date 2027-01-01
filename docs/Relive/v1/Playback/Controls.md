@@ -16,13 +16,17 @@ to use it.**
 **Double-tap Shift** to open a private, floating timeline. Aim at the strip to preview a time and click
 to seek. Aim at a colored mark above the strip to see its details.
 Click it to jump one second before the event, or to 0:00 if it happens in the first second.
+
 A count like **×3** means several events share the marker. Keep aiming to read them all.
 Groups larger than three cycle through pages every five seconds.
+
 The outer arrows jump between marks. While playing, click **Previous** again within 1.5 seconds
 of landing to jump one mark further back. If there’s no earlier mark, **Previous** jumps to 0:00.
+
 The middle controls rewind, play or pause, and fast-forward.
 Use **−** and **+** to change speed. Click the **sliders** in the upper left for replay settings. Press Esc to return to
 the timeline.
+
 Double-tap Shift again or click **×** in the upper right to close.
 Opening pauses playback. Closing restores the previous playback state unless you changed it in the panel.
 
