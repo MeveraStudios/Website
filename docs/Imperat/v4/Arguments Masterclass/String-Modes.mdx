@@ -1,0 +1,64 @@
+---
+title: String Modes
+description: Choose how a String argument is read, with double quotes, single quotes or as the rest of the line.
+order: 11
+---
+
+# String Modes
+
+A `String` argument takes one word. Quotes group several words into one value: `/tag "big red box"` passes `big red box`.
+A string mode chooses which quotes do that.
+
+:::note
+String modes need Imperat 4.6.0 or newer.
+:::
+
+| Mode | What it accepts |
+|---|---|
+| `ANY_QUOTED` (default) | `"double"` and `'single'` quotes |
+| `DOUBLE_QUOTED_ONLY` | `"double"` quotes, a value in single quotes is an error |
+| `SINGLE_QUOTED_ONLY` | `'single'` quotes, a value in double quotes is an error |
+| `GREEDY` | the rest of the line as it was typed, like [`@Greedy`](/docs/Imperat/Greedy-Arguments) |
+
+One word without quotes is accepted by every mode.
+
+## For one parameter
+
+Annotate the parameter with `@ReadAs`:
+
+```java
+@RootCommand("tag")
+public class TagCommand {
+    @Execute
+    public void tag(PLATFORMSOURCE source, @ReadAs(StringMode.SINGLE_QUOTED_ONLY) String name) {
+        source.reply("Tag: " + name);
+    }
+}
+```
+
+`@ReadAs` works on a `String`, an `Optional<String>`, a `CompletableFuture<String>` and on the value of a flag.
+Anywhere else, registering the command fails. So does `@Greedy` together with a quoted mode, and `GREEDY` on a flag.
+
+## For all String arguments
+
+Set the mode on the builder:
+
+```java
+builder.stringMode(StringMode.DOUBLE_QUOTED_ONLY);
+```
+
+A `@ReadAs` on a parameter wins over this setting. `GREEDY` cannot be set here.
+
+## What the modes leave alone
+
+- Greedy text stays as it was typed, quotes included.
+- Lists, arrays and maps do not change.
+- A quote in the middle of a word, as in `don't`, is an ordinary character. So is a quote that is never closed.
+- When the typed quotes are not known, for example with a Discord slash option or after a processor changed the input, the value is accepted.
+
+## The error
+
+A wrong quote fails with the response `ResponseKey.WRONG_QUOTE`. Its placeholders are `%input%` and `%quote%`,
+which is `double` or `single`. The default text is `Invalid quoting for '%input%', use %quote% quotes`.
+
+The Minecraft client does not mark a wrong quote while you type. The error appears when the command runs.
