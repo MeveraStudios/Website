@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { fetchLatestTag } from '@/lib/githubVersion';
 
 interface LatestVersionProps {
   owner: string;
@@ -7,7 +8,7 @@ interface LatestVersionProps {
   codeBlock?: boolean;
   /**
    * When supplied, this literal version is rendered instead of fetching the
-   * latest GitHub tag. Lets a doc page pin a specific snapshot/release
+   * latest GitHub release. Lets a doc page pin a specific snapshot/release
    * without losing the auto-fetched default for unpinned pages.
    */
   version?: string;
@@ -33,46 +34,34 @@ function nextSnapshotVersion(tag: string): string {
   return `${maj}.${min + 1}.0-SNAPSHOT`;
 }
 
+/** Shown when GitHub cannot be reached and no earlier answer is cached. */
+const UNRESOLVED = 'LATEST_VERSION';
+
 export default function LatestVersion({ owner, repo, stripV = true, codeBlock = false, version: pinnedVersion, snapshot = false, children }: LatestVersionProps) {
-  const [version, setVersion] = useState(pinnedVersion ?? 'loading...');
-  // Cache key includes the snapshot flag so a snapshot-derived value never
-  // clobbers the release value (or vice versa) for the same owner/repo.
-  const cacheKey = `${owner}/${repo}-version${snapshot ? '-snapshot' : ''}`;
+  const repository = `${owner}/${repo}`;
+  const [fetched, setFetched] = useState<{ repository: string; tag: string | null }>();
 
   useEffect(() => {
     // Page pinned an explicit version — skip the network round-trip entirely.
-    if (pinnedVersion) {
-      setVersion(pinnedVersion);
-      return;
-    }
+    if (pinnedVersion) return;
 
-    const cachedVersion = sessionStorage.getItem(cacheKey);
-    if (cachedVersion) {
-      setVersion(cachedVersion);
-    } else {
-      const url = `https://api.github.com/repos/${owner}/${repo}/tags`;
+    let active = true;
+    fetchLatestTag(owner, repo).then((tag) => {
+      if (active) setFetched({ repository: `${owner}/${repo}`, tag });
+    });
+    return () => {
+      active = false;
+    };
+  }, [owner, repo, pinnedVersion]);
 
-      fetch(url)
-        .then(res => {
-          if (!res.ok) throw new Error('API error');
-          return res.json();
-        })
-        .then(data => {
-          if (Array.isArray(data) && data.length > 0) {
-            let tag = data[0].name;
-            if (stripV && tag.startsWith('v')) {
-              tag = tag.slice(1);
-            }
-            const resolved = snapshot ? nextSnapshotVersion(tag) : tag;
-            setVersion(resolved);
-            sessionStorage.setItem(cacheKey, resolved);
-          } else {
-            setVersion('unknown');
-          }
-        })
-        .catch(() => setVersion('error'));
-    }
-  }, [owner, repo, stripV, cacheKey, pinnedVersion, snapshot]);
+  const resolve = (): string => {
+    if (pinnedVersion) return pinnedVersion;
+    if (fetched?.repository !== repository) return 'loading...';
+    if (!fetched.tag) return UNRESOLVED;
+    const tag = stripV ? fetched.tag.replace(/^v/, '') : fetched.tag;
+    return snapshot ? nextSnapshotVersion(tag) : tag;
+  };
+  const version = resolve();
 
   if (typeof children === 'function') {
     return children(version);
