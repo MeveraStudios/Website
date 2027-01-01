@@ -12,7 +12,7 @@ For example, the pathway `/group <group> setperm <permission>` can be redirected
 Another example, the pathway `/party invite <receiver>` can be redirected so that `/pinvite <receiver>` does the same thing.
 ## Where to Place
 
-On a **method** annotated with `@Execute`.
+On a **method** annotated with `@Execute`, `@SubCommand` or, since 4.5.0, `@PathwayCommand`.
 
 ```java
 @Target(ElementType.METHOD)
@@ -20,9 +20,9 @@ On a **method** annotated with `@Execute`.
 
 ## Properties
 
-| Property | Type     | Default | Description                                                                       |
-|----------|----------|---------|-----------------------------------------------------------------------------------|
-| `value`  | `String` | —       | **(Required)** The name of the shortcut command. Must not be empty or contain spaces. |
+| Property | Type       | Default | Description                                                                       |
+|----------|------------|---------|-----------------------------------------------------------------------------------|
+| `value`  | `String[]` | —       | **(Required)** One or more names for the shortcut, such as `{"pinvite", "pinv"}`. None may be empty or contain spaces. |
 
 ## Rules
 

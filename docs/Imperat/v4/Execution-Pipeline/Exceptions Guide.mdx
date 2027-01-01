@@ -19,7 +19,8 @@ They are not meant to be caught by the user, but rather to indicate that somethi
 | Exception | Thrown During | Description |
 | --- | --- | --- |
 | `UnknownCommandException` | Command execution | Thrown when the root command provided does not exist or is not registered. |
-| `InvalidSourceException` | Command registration | Thrown when the first parameter of a pathway method is not a subtype of type `Source`. |
+| `InvalidCommandClassException` | Command registration | Since 4.5.0. Thrown when a command class cannot be registered. The message names the class, the method and the parameter, and `getCause()` is the original problem. |
+| `InvalidSourceException` | Command registration | The cause of an `InvalidCommandClassException` when the first parameter of a pathway method cannot be a source. |
 | `AmbiguousCommandException` | Command registration | Thrown when registering a command with ambiguous pathways or parameters. |
 | `DuplicateCommandException` | Command registration | Since 4.1.0. Thrown when a different command already owns the name, alias or shortcut. |
 | `UnknownDependencyException` | Dependency resolution | Thrown when there is no dependency to supply, or when something goes wrong while resolving a field dependency. |
@@ -27,6 +28,16 @@ They are not meant to be caught by the user, but rather to indicate that somethi
 :::note
 `UnknownCommandException` is not thrown on Minecraft-related platforms, as the command system is built on top of the native command system,
  and thus relies on its own exceptions.However, its useful for other platforms that do not have a native command system, such as **CLI**.
+:::
+
+:::caution{label="Changed in 4.5.0"}
+`registerCommand` throws if a command class is broken. Earlier versions logged a line and left the command out. A mistake in one class now stops your startup code at that line, so you notice it right away:
+
+```
+Cannot register command class 'my.plugin.BanCommand', method 'ban(CommandSender, Thread)', parameter 'target': Unknown type: java.lang.Thread
+```
+
+The [annotation processor](/docs/Imperat/Annotation-Processor) reports most of these mistakes while you compile.
 :::
 
 ## Imperat Exceptions
@@ -48,8 +59,7 @@ Otherwise, The system will look for the most specific handler for that type of e
 | --- | --- |
 | `InvalidSyntaxException` | Thrown when the user provides invalid syntax for a command. |
 | `ArgumentParseException` | Thrown when the user provides invalid input for an argument command. |
-| `PermissionDeniedException` | Thrown when the user does not have permission for a command, or for the pathway resolved, or even for any argument of that pathway.. |
-| `CombinedFlagsException` | Thrown when the user provides combined flags for a command in a way that the command does not support it. |
+| `PermissionDeniedException` | Thrown when the user does not have permission for a command, or for the pathway resolved, or even for any argument of that pathway. |
 | `SelfHandlingException` | An exception that handles itself, meaning that it contains its own logic for handling the exception and providing feedback to the user. |
 | `ResponseException` | An exception that contains a response to be sent to the user, meaning that it will send the response provided in the constructor to the user as feedback. |
 

@@ -59,9 +59,13 @@ public class GamemodeCommand {
 ### Case-insensitive example
 
 ```java
-@Named("mode")
-@Values(value = {"survival", "creative"}, caseSensitive = false)
-String mode
+@Execute
+public void setMode(
+        PLATFORMSOURCE source,
+        @Named("mode") @Values(value = {"survival", "creative"}, caseSensitive = false) String mode
+) {
+    source.reply("Gamemode set to " + mode);
+}
 ```
 
 Now `/gamemode Survival` and `/gamemode SURVIVAL` would both be accepted.
@@ -86,6 +90,10 @@ Only input the user typed is validated. An omitted optional argument is accepted
 
 :::info{label="Since 4.1.0"}
 Tab completion suggests each value of a `|` group separately.
+:::
+
+:::info{label="Changed in 4.5.0"}
+On a greedy text, `@Values` checks exactly what was typed, with its quotes and double spaces. On Discord, up to 25 values become the choices of the slash option.
 :::
 
 ## Error Message

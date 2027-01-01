@@ -8,7 +8,7 @@ order: 2
 
 ## Where to Place
 
-On a **parameter** of a numeric type (`int`, `long`, `double`, `float`, `Integer`, `Long`, `Double`, `Float`).
+On a **parameter** of a numeric type (`byte`, `short`, `int`, `long`, `float`, `double` and their boxed types).
 
 ```java
 @Target({ElementType.TYPE, ElementType.PARAMETER})
@@ -63,7 +63,7 @@ public class SetLevelCommand {
 ### Min-only example (from the Imperat codebase)
 
 ```java
-@RootCommand("printnum")
+@Execute
 public void printNum(PLATFORMSOURCE source, @Named("num") @Range(min = 1.0) int num) {
     source.reply("NUM= " + num);
 }
@@ -71,13 +71,21 @@ public void printNum(PLATFORMSOURCE source, @Named("num") @Range(min = 1.0) int 
 
 Here, `num` must be **at least 1**. There is no upper limit.
 
+:::note
+- `@Range` has no effect on a `@Flag`. Use a [validator](/docs/Imperat/Validators) there.
+- On a type that was [derived from another one](/docs/Imperat/Custom-Arguments#deriving-a-type-from-another-one), `@Range` checks the resulting number.
+- On Discord, the range becomes the minimum and maximum of the slash option. See [JDA](/docs/Imperat/JDA).
+:::
+
 ## Error Message
 
 When validation fails, Imperat throws a `ResponseException` with the key `NUMBER_OUT_OF_RANGE`. The following placeholders are available in the error 
 message:
 
-- `%value%` — the value the user entered
-- `%parameter%` — the formatted parameter name
-- `%range%` — a human-readable range description (e.g., "within 1.0-100.0")
+- `%input%` — the text the user entered
+- `%parsed_input%` or `%value%` — the number it was read as
+- `%formatted_argument%` or `%parameter%` — the parameter as shown in the usage, such as `<level>`
+- `%parameter_name%` — its plain name, such as `level`
+- `%formatted_range%` or `%range%` — a human-readable range description (e.g., "within 1.0-100.0")
 - `%range_min%` / `%range_max%` — the individual bounds
 

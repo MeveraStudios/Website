@@ -1,0 +1,88 @@
+---
+title: "@Confirm"
+description: Ask before a dangerous command runs, and run it only when the same command is entered again.
+order: 10
+---
+# @Confirm
+
+:::info{label="Since 4.5.0"}
+`@Confirm` needs Imperat 4.5.0 or newer.
+:::
+
+`@Confirm` protects commands that are hard to undo, such as a reset or a deletion. The first run does nothing except ask the sender to confirm. Running the **same command again** within the time limit executes it.
+
+## Where to Place
+
+On a **method** that defines a pathway, next to `@Execute`, `@SubCommand` or `@PathwayCommand`.
+
+```java
+@Target(ElementType.METHOD)
+```
+
+## Properties
+
+| Property     | Type       | Default            | Description                                                              |
+|--------------|------------|--------------------|--------------------------------------------------------------------------|
+| `value`      | `long`     | `30`               | How long the sender can confirm. Must be more than zero.                 |
+| `unit`       | `TimeUnit` | `TimeUnit.SECONDS` | The unit of `value`.                                                     |
+| `permission` | `String`   | `""`               | Who has this permission is not asked. If empty, everyone has to confirm. |
+
+## Example
+
+```java
+@RootCommand("arena")
+public class ArenaCommand {
+
+    @SubCommand("reset")
+    @Confirm(value = 15, unit = TimeUnit.SECONDS, permission = "arena.noconfirm")
+    public void reset(PLATFORMSOURCE source, @Named("arena") String arena) {
+        source.reply("Arena " + arena + " was reset.");
+    }
+}
+```
+
+### What happens
+
+| Action | Result |
+|---|---|
+| User runs `/arena reset castle` | ❓ "Are you sure? Run '/arena reset castle' again within 15 second(s) to confirm." |
+| User runs `/arena reset castle` again after 5s | ✅ The arena is reset. |
+| User runs `/arena reset castle` once more | ❓ Asked again. A confirmation counts once. |
+| User runs `/arena reset castle`, then `/arena reset harbor` | ❓ Asked about `harbor` too, because it is another command. |
+| User confirms after more than 15s | ❓ Asked again. |
+| User has `arena.noconfirm` | ✅ The arena is reset at once. |
+
+## Rules
+
+- **Same command** means the same usage with exactly the same typed arguments. Other commands in between do not matter. A `@Shortcut` does not confirm the command it belongs to.
+- **Only commands that could run are asked about.** A missing permission, a wrong argument or a running `@Cooldown` is reported instead of the question. The cooldown starts when the command is confirmed.
+- **Everyone has to confirm**, also the console. Senders are told apart by `source.uuid()`. On Bukkit, the console and command blocks share one, so they can confirm for each other. A Discord member can confirm in another server than the one where they were asked.
+- Open questions are only kept in memory. After a restart, the sender is asked again.
+
+## Changing the Message
+
+The text belongs to the key `CONFIRMATION_REQUIRED` and has the placeholders `%command_line%` and `%seconds%`:
+
+```java
+PLATFORMIMPERAT imperat = PLATFORMIMPERAT.builder()
+    .response(ResponseKey.CONFIRMATION_REQUIRED,
+        () -> "This cannot be undone! Enter %command_line% again within %seconds%s.")
+    .build();
+```
+
+See the [Responses Guide](/docs/Imperat/Responses%20Guide) for more about texts.
+
+## Without Annotations
+
+With [Command Builders](/docs/Imperat/Command-Builders), call `confirm(...)` on the pathway:
+
+```java
+CommandPathway.<PLATFORMSOURCE>builder()
+    .arguments(Argument.requiredText("arena"))
+    .confirm(15, TimeUnit.SECONDS, "arena.noconfirm")
+    .execute((source, context) -> source.reply("The arena was reset."));
+```
+
+:::note
+The run that asks counts as failed. If you use `executeAsync(...)`, its result holds a `ResponseException` with the key `CONFIRMATION_REQUIRED`.
+:::

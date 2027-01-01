@@ -44,8 +44,8 @@ public class RankArgumentType extends SimpleArgumentType<PLATFORMSOURCE, Rank> {
 ```
 
 ## Post-Parse Validators
-Post-Parse Validators can be implemented using the `@Validators` annotation on a method within your command class.
-This method will be executed after the arguments have been parsed, allowing you to validate the parsed values.
+Post-Parse Validators can be implemented by implementing `ArgValidator` and naming that class in a `@Validators` annotation on a parameter.
+It runs after the argument has been parsed, allowing you to validate the parsed value.
 
 Let's say we have a command that registers a user with a username and a birth date, 
 and we want to validate that the birth date is not in the future and that the user is at least 13 years old.
@@ -92,7 +92,7 @@ public class DateArgumentType extends SimpleArgumentType<PLATFORMSOURCE, Date> {
             throw new CommandException("Invalid date format. Please use the format 'yyyy-MM-dd'.");
         }
     }
-    // other methods...
+}
 ```
 
 > Do not forget to register your custom argument type for `Date`.
@@ -108,12 +108,13 @@ public class RegisterUserCommand {
         // example-input: '/register ben 2004-05-20'
         source.reply("You have successfully registered user '" + username + "' with birth date: " + birthDate);
     }
+}
 ```
 
 ### Sorting Validators
 If you have multiple validators on the same argument, you can control the order in which they are
-by overriding the `priority()` method in your validator implementation, the higher the priority value, the earlier the validator will be executed. 
-Priorities are based on a numerical value.However, we have some predefined priority constants in the `Priority` class that you can use.
+by overriding the `getPriority()` method in your validator implementation, the higher the priority value, the earlier the validator will be executed. 
+Priorities are based on a numerical value. However, we have some predefined priority constants in the `Priority` class that you can use.
 
 :::info
 the default priority is `Priority.NORMAL` with a numerical value of `20`. 
@@ -128,7 +129,7 @@ We can create two validators, one for checking if the numbers are positive and a
 public class PositiveNumberValidator implements ArgValidator<PLATFORMSOURCE> {
 
     @Override
-    public int priority() {
+    public @NotNull Priority getPriority() {
         return Priority.HIGH; // This validator will be executed before the PrimeNumberValidator
     }
 
@@ -158,7 +159,7 @@ public class PositiveNumberValidator implements ArgValidator<PLATFORMSOURCE> {
 public class PrimeNumberValidator implements ArgValidator<PLATFORMSOURCE> {
 
     @Override
-    public int priority() {
+    public @NotNull Priority getPriority() {
         return Priority.LOW; // This validator will be executed after the PositiveNumberValidator
     }
 

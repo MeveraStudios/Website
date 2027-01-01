@@ -25,22 +25,22 @@ When you annotate a method with `@PathwayCommand`, it treats the entire pathway 
 public class RankCommand {
 
     @PathwayCommand("rank <rank> permission set <perm> [value]")
-    public void setPermission(TestCommandSource source, String rank, String perm, @Default("true") boolean value) {
+    public void setPermission(PLATFORMSOURCE source, String rank, String perm, @Default("true") boolean value) {
         // set a permission for your rank
     }
 
     @PathwayCommand("rank <rank> permission unset <perm>")
-    public void unsetPermission(TestCommandSource source, String rank, String perm) {
+    public void unsetPermission(PLATFORMSOURCE source, String rank, String perm) {
         // unset a permission from your rank
     }
 
     @PathwayCommand("rank <rank> permission list")
-    public void listRankPermissions(TestCommandSource source, String rank) {
+    public void listRankPermissions(PLATFORMSOURCE source, String rank) {
         // list your rank permissions
     }
 
     @PathwayCommand("rank <rank> permission clear")
-    public void clearPermissions(TestCommandSource source, String rank) {
+    public void clearPermissions(PLATFORMSOURCE source, String rank) {
         // clear all permissions of a rank.
     }
 
@@ -55,6 +55,24 @@ public class RankCommand {
 - Separate a literal's aliases with `|`, such as `"rank permission|perm clear-all"`.
 :::
 
+### Shortcuts
+
+:::info{label="Since 4.5.0"}
+[@Shortcut](/docs/Imperat/@Shortcut) works on these methods too.
+:::
+
+```java
+public class RankCommand {
+
+    @PathwayCommand("rank <rank> permission set <perm>")
+    @Shortcut("setperm")
+    public void setPermission(PLATFORMSOURCE source, String rank, String perm) {
+        // /rank <rank> permission set <perm>
+        // /setperm <rank> <perm>
+    }
+}
+```
+
 ### Without @PathwayCommand
 You would need to create multiple subcommand classes and methods to represent each level of the hierarchy, which can become cumbersome.
 example:
@@ -63,7 +81,7 @@ example:
 public class RankCommand {
 
     @Execute
-    public void rankPathway(TestCommandSource source, String rank) {
+    public void rankPathway(PLATFORMSOURCE source, String rank) {
         // This method would be the entry point for the <rank> argument
     }
 
@@ -71,22 +89,22 @@ public class RankCommand {
     public class PermissionSub {
 
         @SubCommand(value = "set")
-        public void setPermission(TestCommandSource source, @InheritedArg String rank, String perm, @Default("true") boolean value) {
+        public void setPermission(PLATFORMSOURCE source, @InheritedArg String rank, String perm, @Default("true") boolean value) {
             // set a permission for your rank
         }
 
         @SubCommand(value = "unset")
-        public void unsetPermission(TestCommandSource source, @InheritedArg String rank, String perm) {
+        public void unsetPermission(PLATFORMSOURCE source, @InheritedArg String rank, String perm) {
             // unset a permission from your rank
         }
 
         @SubCommand(value = "list")
-        public void listRankPermissions(TestCommandSource source, @InheritedArg String rank) {
+        public void listRankPermissions(PLATFORMSOURCE source, @InheritedArg String rank) {
             // list your rank permissions
         }
 
         @SubCommand(value = "clear")
-        public void clearPermissions(TestCommandSource source, @InheritedArg String rank) {
+        public void clearPermissions(PLATFORMSOURCE source, @InheritedArg String rank) {
             // clear all permissions of a rank.
         }
 

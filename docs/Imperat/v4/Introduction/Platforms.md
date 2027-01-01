@@ -10,11 +10,11 @@ Imperat supports various platforms as shown in the table below:
 
 | Platform Name     | Compatible Platforms           | Supported Versions          |
 |-------------------|--------------------------------|-----------------------------|
-| imperat-bukkit    | Bukkit / Spigot / Paper        | 1.8.8 - 1.21.11             |
-| imperat-bungee    | BungeeCord / Waterfall         | 1.21-R0.2                   |
+| imperat-bukkit    | Bukkit / Spigot / Paper        | 1.8.8 - 26.4                |
+| imperat-bungee    | BungeeCord / Waterfall         | 1.21-R0.4                   |
 | imperat-velocity  | Velocity                       | 3.5.0                       |
-| imperat-minestom  | Minestom                       | 1.21.11                     |
-| imperat-jda       | JDA (Java Discord API)         | 6.1.1                       |
+| imperat-minestom  | Minestom                       | 1.21.11, 26.2 and newer     |
+| imperat-jda       | JDA (Java Discord API)         | 6.7.0                       |
 | imperat-hytale    | Hytale Game                    | 0.8.3                       |
 | imperat-cli       | Any OS / Console               | Any version                 |
 
@@ -38,13 +38,13 @@ as shown in the table below:
 
 ### BUKKIT Brigadier Integration
 
-Brigadier integration is **automatic** in v4. The Bukkit backend selects the strongest available registration capability at runtime — modern Paper's lifecycle Brigadier API on supported servers, the legacy Brigadier path through Commodore on older Spigot/Paper builds, and a plain command-map fallback when neither is present. There's no boolean flag to toggle.
+The Bukkit module uses Brigadier, the command system of Minecraft, wherever the server has it. There is nothing to turn on:
 
 ```java
 BukkitImperat<BukkitCommandSource> imperat = BukkitImperat.builder(this).build();
 ```
 
-On modern Paper, this gives you Brigadier-backed client-side suggestions, native argument types (`Player`, `OfflinePlayer`, `Location`, target selectors), and rich error highlighting — for free. On legacy backends you get the same Imperat features minus the Brigadier-only client-side bells.
+On Paper 1.20.6 and newer, it uses Paper's own command API with the native Minecraft types. Older Paper versions and Spigot up to 1.18 send the full command tree to the players as well. All other servers use the normal command map with tab completion. The [Bukkit](/docs/Imperat/Bukkit) page has the details.
 
 :::danger{label="READ THIS"}
 Do **NOT** register your commands within your plugin's `plugin.yml` file. Imperat handles registration dynamically and internal conflicts may occur if defined in both places.

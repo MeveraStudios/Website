@@ -173,6 +173,21 @@ public class ExampleCommand {
 }
 ```
 
+## Subcommand Names and Values
+
+:::info{label="Changed in 4.5.0"}
+The name of a subcommand always wins over a value at the same place.
+:::
+
+Take these two usages:
+
+```
+/region set [value]
+/region set color <color>
+```
+
+`/region set color red` runs the subcommand `color`. Before 4.5.0, `color` could be read as the optional `[value]`. Any other word, as in `/region set blue`, is still the value.
+
 ## Summary
 
 - `@SubCommand` creates subcommands (on methods or classes)

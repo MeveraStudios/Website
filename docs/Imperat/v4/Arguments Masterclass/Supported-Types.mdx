@@ -14,7 +14,7 @@ These are resolved automatically when you use them as parameter types in your co
 
 | Java Type    | Accepted Input                              | Example Input | Error Key               |
 |--------------|---------------------------------------------|---------------|-------------------------|
-| `String`     | Any text. Supports quoted strings and greedy mode. | `hello`       | —                       |
+| `String`     | Any text. Supports quotes, see [String Modes](/docs/Imperat/String-Modes), and [greedy](/docs/Imperat/Greedy-Arguments) text. | `hello`       | —                       |
 | `boolean`    | `true` / `false`                            | `true`        | `INVALID_BOOLEAN`       |
 | `char`       | A single character.                         | `A`           | `INVALID_CHARACTER`     |
 | `UUID`       | A standard UUID string.                     | `550e8400-e29b-41d4-a716-446655440000` | `INVALID_UUID` |
@@ -88,7 +88,7 @@ Imperat can automatically resolve generic wrapper types as long as the **inner t
 
 ### `Optional<T>`
 
-Wraps the parsed value in `java.util.Optional`. If parsing fails, the result is `Optional.empty()`.
+Wraps the parsed value in `java.util.Optional`.
 
 ```java
 @Execute
@@ -98,8 +98,7 @@ public void greet(PLATFORMSOURCE source, @Named("name") Optional<String> name) {
 ```
 
 :::note
-This does **NOT** make the argument **optional**  in the sense that it can be omitted from the command input. 
-The argument is still required, but if the user provides an invalid value, it will be treated as `Optional.empty()` instead of causing a parsing error.
+This does **NOT** make the argument **optional**. It is still required. If you also add Imperat's `@Optional`, the parameter is `null` when the user leaves it out, not `Optional.empty()`. A value that cannot be parsed fails with the error of the inner type, such as `INVALID_NUMBER_FORMAT` for an `Optional<Integer>`.
 :::
 
 ### `CompletableFuture<T>`
@@ -112,6 +111,8 @@ public void lookup(PLATFORMSOURCE source, @Named("id") CompletableFuture<UUID> i
     id.thenAccept(uuid -> source.reply("UUID: " + uuid));
 }
 ```
+
+Your method runs without waiting for the value. If the value cannot be parsed, the user gets the usual error message and the future fails with the original exception, so `id.whenComplete((uuid, error) -> ...)` can react to it.
 
 ### `Either<A, B>`
 
@@ -131,9 +132,11 @@ public void find(PLATFORMSOURCE source, @Named("target") Either<Integer, String>
 :::info{label="Since 4.1.0"}
 Each side of `Either` reads as many input tokens as its own type needs, and a failed attempt consumes nothing. So a three-token type such as a position can be one side.
 
-Brigadier accepts every length. Value flags typed as `Either`, and Imperat's own tab completion after a multi-token `Either`, still count one token.
-
 `EitherArgument` now extends `ArgumentType` instead of `SimpleArgumentType`, so `EitherArgument#parse(context, argument, String)` no longer exists.
+:::
+
+:::info{label="Since 4.5.0"}
+The same holds for value flags and for tab completion. A `String` side follows the [String Mode](/docs/Imperat/String-Modes) that is set for all arguments.
 :::
 
 ## Collection Types
@@ -188,7 +191,7 @@ public void tag(PLATFORMSOURCE source, @Named("names") String[] names) {
 
 ## Map Types
 
-Map parameters parse entries in `key=value` format, separated by spaces.
+Map parameters parse entries in `key,value` format, separated by spaces.
 
 | Java Type              | Default Implementation |
 |------------------------|------------------------|
@@ -210,17 +213,21 @@ public void config(PLATFORMSOURCE source, @Named("settings") Map<String, Integer
 }
 ```
 
-`/config render_distance=16 max_fps=120` → `{"render_distance": 16, "max_fps": 120}`
+`/config render_distance,16 max_fps,120` → `{"render_distance": 16, "max_fps": 120}`
 
 ## Registering a Custom Type
 
 If you need a type that is not built-in, register it on the config builder:
 
 ```java
-PLATFORMIMPERAT imperat = PLATFORMIMPERAT.builder(plugin)
-     .registerArgType(MyType.class, new MyTypeArgument())
-        .build();
+PLATFORMIMPERAT imperat = PLATFORMIMPERAT.builder()
+    .argType(MyType.class, new MyTypeArgument())
+    .build();
 ```
 
-Where `MyTypeArgument` extends `ArgumentType<S, MyType>` and implements the `parse` method.
+`MyTypeArgument` is a class that reads the input, usually one that extends `SimpleArgumentType`. [Custom Arguments](/docs/Imperat/Custom-Arguments) shows how to write one, and how to derive a type from an existing one without a class.
+
+:::info{label="Changed in 4.5.0"}
+A type that you register always replaces the built-in one for the same class, on every platform.
+:::
 

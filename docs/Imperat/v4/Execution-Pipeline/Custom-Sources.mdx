@@ -50,7 +50,7 @@ public final class MyCustomSource extends BukkitCommandSource {
     private final String locale;
 
     public MyCustomSource(BukkitCommandSource platform, String locale) {
-        super(platform.origin(), platform.adventureProvider());
+        super(platform.origin(), platform.getProvider(), platform.stack());
         this.locale = locale;
     }
 
@@ -64,23 +64,11 @@ public final class MyCustomSource extends BukkitCommandSource {
 }
 ```
 
-**Alternative**: if the platform source is awkward to extend (final class, complex constructor, etc.), extend the `DelegatingCommandSource<P>` helper which forwards every `CommandSource` method to a held platform instance.
+:::caution
+Your class has to extend the source of the platform, because the builders only accept such a class. `JdaCommandSource` and `MinestomCommandSource` are `final`, so custom sources are not possible on Discord and Minestom. Use a [source provider](#source-providers--per-type-customisation) there.
 
-```java
-import studio.mevera.imperat.context.DelegatingCommandSource;
-
-public final class MyCustomSource extends DelegatingCommandSource<BukkitCommandSource> {
-
-    private final String locale;
-
-    public MyCustomSource(BukkitCommandSource platform, String locale) {
-        super(platform);
-        this.locale = locale;
-    }
-
-    public String locale() { return locale; }
-}
-```
+`DelegatingCommandSource<P>` is a helper for platforms of your own, built on `BaseImperat`. It does not extend a platform source and cannot be passed to the builders above.
+:::
 
 ## Step 2 — Build with the source class + mapper
 
@@ -108,12 +96,6 @@ BungeeImperat<MyProxySource> imperat = BungeeImperat.builder(plugin, MyProxySour
 // Velocity
 VelocityImperat<MyPlugin, MyProxySource> imperat =
     VelocityImperat.builder(plugin, proxyServer, MyProxySource.class, mapper).build();
-
-// Minestom
-MinestomImperat<MyCustomSource> imperat = MinestomImperat.builder(serverProcess, MyCustomSource.class, mapper).build();
-
-// JDA
-JdaImperat<MyDiscordSource> imperat = JdaImperat.builder(jda, MyDiscordSource.class, mapper).build();
 
 // CLI
 CommandLineImperat<MyConsoleSource> imperat =
@@ -158,15 +140,15 @@ public void cmd(Player player, String message) {
 }
 ```
 
-The framework registers gating-aware **`ContextArgumentProvider`s** for these by default — `Player` only when not console, `ConsoleCommandSender` only when console, etc. Throws `ResponseException` on the wrong sender type.
+The framework registers **source providers** for these by default — `Player` only when not console, `ConsoleCommandSender` only when console, etc. Throws `ResponseException` on the wrong sender type.
 
 For domain-specific types you want injected at the same slot, register your own:
 
 ```java
-config.registerContextArgumentProvider(MyDomainContext.class, (ctx, paramElement) -> {
-    MyCustomSource source = ctx.source();
-    return MyDomainContext.derive(source);
-});
+PLATFORMIMPERAT imperat = PLATFORMIMPERAT.builder()
+    .contextArgumentProvider(MyDomainContext.class, (context, parameter) ->
+        MyDomainContext.derive(context.source()))
+    .build();
 ```
 
 ## Source providers — per-type customisation
@@ -193,6 +175,36 @@ BukkitImperat<MyCustomSource> imperat = BukkitImperat.builder(
 ```
 
 Now `@Execute void cmd(LocaleScope scope)` Just Works — the framework calls your lambda with the live `MyCustomSource`, hands the result to your method.
+
+### Hiding Commands a Source Cannot Use
+
+:::info{label="Since 4.5.0"}
+Players are not offered commands that only the console can run, and the other way round. This works for your own source types as well.
+:::
+
+Imperat cannot know which sources your provider refuses, so tell it with `SourceProvider.onlyFor`. The first argument says who can use the type, the second one provides it:
+
+```java
+PLATFORMIMPERAT imperat = PLATFORMIMPERAT.builder()
+    .sourceProvider(Account.class, SourceProvider.onlyFor(
+        source -> !source.isConsole(),
+        source -> {
+            if (source.isConsole()) {
+                throw new CommandException("Only players have an account");
+            }
+            return accounts.of(source.uuid());
+        }
+    ))
+    .build();
+```
+
+A command whose methods all take an `Account` as their source is now hidden from the console, in tab completion and in the command tree of the client. The condition only hides the command. Your provider still has to throw for sources it refuses, because they can type the command anyway.
+
+:::caution
+The condition is asked often and on any thread. Keep it quick, and only return `false` for sources that can **never** use the type, such as the console. Nothing asks again when something changes.
+:::
+
+If you write a class instead of a lambda, override `canProvide(source)`.
 
 ### How the resolution actually flows
 
@@ -232,7 +244,7 @@ Plugins **not** using a custom source — minimal change, one line per declarati
 
 Existing `imperat.registerCommand(...)` and `ArgumentType<BukkitCommandSource, T>` registrations compile unchanged.
 
-Plugins **using v3's `SourceProvider`** for cross-type injection (`Player`, `ConsoleCommandSender`, etc.) — those standard defaults are now built into each platform's builder via `ContextArgumentProvider`, so no migration needed for the standard cases. The v4 `SourceProvider` SPI is still available as a per-type override layer (see the [Source providers](#source-providers-per-type-customisation) section above) — but its signature is leaner: `provide(S source)` instead of v3's `provide(ExecutionContext, Type)`. If your v3 provider only read state from the source itself, port it directly. If it also touched the execution context, port it as a `ContextArgumentProvider<S, R>` instead — same body, less indirection.
+Plugins **using v3's `SourceProvider`** for cross-type injection (`Player`, `ConsoleCommandSender`, etc.) — those standard defaults are now built into each platform's builder, so no migration needed for the standard cases. The v4 `SourceProvider` SPI is still available as a per-type override layer (see the [Source providers](#source-providers--per-type-customisation) section above) — but its signature is leaner: `provide(S source)` instead of v3's `provide(ExecutionContext, Type)`. If your v3 provider only read state from the source itself, port it directly. If it also touched the execution context, port it as a `ContextArgumentProvider<S, R>` instead — same body, less indirection.
 
 Plugins **using v3 with their own custom source** through `sourceProvider(...)` for the source itself — adopt the new builder shape:
 

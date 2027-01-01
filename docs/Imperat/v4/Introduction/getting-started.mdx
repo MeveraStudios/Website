@@ -50,13 +50,13 @@ To avoid classpath conflicts, shade and relocate Imperat packages in your final 
 <ShadingBlock relocateFrom="studio.mevera.imperat" relocateTo="your.package.libs.imperat"/>
 
 ### Snapshots
-To try the latest experimental builds (published per commit), use the snapshot
-of the next minor version.
+Every change on the `master` branch is published as a snapshot, so you can try it before it is released.
+Snapshots may change or break at any time. Use a release for production.
 
 You must have the snapshots repo added:
 <SnapshotRepoBlock/>
 
-Then declare the snapshot dependency — the version below is derived from the latest GitHub tag:
+Then declare the snapshot dependency. The version below is the one that the `master` branch currently builds:
 
 <LatestVersionBlock
     owner="MeveraStudios"

@@ -49,7 +49,7 @@ public class HealCommand {
 | Action                                  | Result                                                        |
 |-----------------------------------------|---------------------------------------------------------------|
 | User runs `/heal`                       | ✅ Healed. Cooldown starts (30 seconds).                       |
-| User runs `/heal` again after 10s       | ❌ Rejected — "You must wait X seconds."                       |
+| User runs `/heal` again after 10s       | ❌ Rejected — "Please wait 20 second(s) to execute this command again!"                       |
 | User runs `/heal` again after 30s       | ✅ Healed. Cooldown restarts.                                  |
 
 ## Bypass permission example
@@ -63,6 +63,101 @@ public void heal(PLATFORMSOURCE source) {
 ```
 
 Users with the permission `heal.bypass.cooldown` can run `/heal` without waiting.
+
+## Very Long Cooldowns
+
+:::info{label="Since 4.5.0"}
+A cooldown may be as long as you like. `Long.MAX_VALUE` seconds makes a command that each source can use once:
+:::
+
+```java
+@Execute
+@Cooldown(value = Long.MAX_VALUE, unit = TimeUnit.SECONDS)
+public void claimStarterKit(PLATFORMSOURCE source) {
+    source.reply("Here is your starter kit!");
+}
+```
+
+Use `TimeUnit.SECONDS` for this. A bigger unit with the same value does not fit into a `Duration`, and the registration fails. The default message would show the remaining seconds, so you may want to [change its text](/docs/Imperat/Responses%20Guide).
+
+Without a storage of your own, cooldowns are only kept in memory. After a restart, everyone could claim the kit again. The next section solves that.
+
+## Storing Cooldowns
+
+:::info{label="Since 4.5.0"}
+`cooldownStorage(...)` decides where cooldowns are kept.
+:::
+
+With a storage of your own, cooldowns survive a restart, and several servers can share them. Implement `CooldownStorage` and set it on the builder:
+
+```java
+PLATFORMIMPERAT imperat = PLATFORMIMPERAT.builder()
+    .cooldownStorage(new SqlCooldownStorage(database))
+    .build();
+```
+
+| Method | What it does |
+|---|---|
+| `tryAcquire(key, now, duration)` | Starts the cooldown if none is running and returns an empty `Optional`. Otherwise it returns when the running one ends. Imperat calls it when someone runs the command. |
+| `start(key, now, duration)` | Starts the cooldown in any case. Used for sources that may bypass it. |
+| `getEnd(key)` | Returns when the cooldown ends, if there is one. |
+| `remove(key)` | Forgets the cooldown, so the source may run the command again. |
+
+This example keeps them in PostgreSQL or SQLite. `database` stands for your own helper that runs SQL:
+
+```java
+public class SqlCooldownStorage implements CooldownStorage {
+
+    private final Database database;
+
+    public SqlCooldownStorage(Database database) {
+        this.database = database;
+    }
+
+    @Override
+    public Optional<Instant> tryAcquire(CooldownKey key, Instant now, Duration duration) {
+        // One statement checks and writes, so two runs at the same time cannot both pass.
+        int written = database.update("""
+                INSERT INTO cooldowns (source, pathway, ends_at) VALUES (?, ?, ?)
+                ON CONFLICT (source, pathway) DO UPDATE SET ends_at = excluded.ends_at
+                WHERE cooldowns.ends_at <= ?""",
+                key.source(), key.pathway(), now.plus(duration).toEpochMilli(), now.toEpochMilli());
+        return written == 1 ? Optional.empty() : getEnd(key).or(() -> Optional.of(now));
+    }
+
+    @Override
+    public void start(CooldownKey key, Instant now, Duration duration) {
+        database.update("""
+                INSERT INTO cooldowns (source, pathway, ends_at) VALUES (?, ?, ?)
+                ON CONFLICT (source, pathway) DO UPDATE SET ends_at = excluded.ends_at""",
+                key.source(), key.pathway(), now.plus(duration).toEpochMilli());
+    }
+
+    @Override
+    public Optional<Instant> getEnd(CooldownKey key) {
+        return database.queryLong("SELECT ends_at FROM cooldowns WHERE source = ? AND pathway = ?",
+                key.source(), key.pathway()).map(Instant::ofEpochMilli);
+    }
+
+    @Override
+    public void remove(CooldownKey key) {
+        database.update("DELETE FROM cooldowns WHERE source = ? AND pathway = ?",
+                key.source(), key.pathway());
+    }
+}
+```
+
+The table needs the primary key `(source, pathway)`.
+
+:::caution
+- Imperat calls the storage on the thread that runs the command and waits for it. On a Minecraft server this is usually the main thread, also for `@Async` methods. Keep it fast, for example with a cache or a database on the same machine.
+- `toEpochMilli()` cannot hold `Long.MAX_VALUE` seconds. Store a long but realistic duration, such as 36500 days, if you combine both.
+- If a method throws, the command does not run, and the exception reaches your exception handlers.
+:::
+
+The `CooldownKey` holds the `uuid()` of the source and the pathway, written like `bank pay <amount:java.lang.Integer>`. So every subcommand and overload has its own cooldown, and a `@Shortcut` shares the one of its pathway. If you rename a command or change its arguments, cooldowns that were stored before no longer apply. Plugins that share one table have to keep their keys apart themselves, for example with a prefix.
+
+A pathway with a `CooldownHandler` of its own does not use the storage.
 
 ## Who Shares a Cooldown
 
@@ -82,7 +177,9 @@ If you implement your own `CooldownHandler` and use it from several threads, ove
 
 ## Error Message
 
-When the cooldown is active, Imperat throws a `CommandException` with the key `COOLDOWN`. The following placeholders are available:
+When the cooldown is active, Imperat throws a `ResponseException` with the key `COOLDOWN`. The following placeholders are available:
 
 - `%seconds%` — the remaining cooldown time in seconds
 - `%remaining_duration%` — the full remaining duration as a string
+- `%cooldown_duration%` — the length of the whole cooldown
+- `%last_executed%` — when the command was last run

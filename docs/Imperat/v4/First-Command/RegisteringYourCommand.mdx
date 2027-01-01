@@ -14,7 +14,7 @@ the customization options are extensive, thus will be covered in detail in the [
 Once you have configured the builder to your liking, call the `build()` method to create an instance of `Imperat` with your specified settings.
 
 :::note
-PLATFORMIMPERAT refers to the implementation of imperat for your specific platform (e.g., Bukkit, Sponge, etc.). 
+PLATFORMIMPERAT refers to the implementation of imperat for your specific platform (e.g., Bukkit, Velocity, etc.). 
 Make sure to use the correct implementation from [Supported Platforms](/docs/Imperat/Platforms).
 :::
 
@@ -40,6 +40,26 @@ public class MyPlugin extends JavaPlugin {
     }
 }
 ```
+
+## When Registration Fails
+
+:::info{label="Changed in 4.5.0"}
+If a command class is broken, `registerCommand` throws an `InvalidCommandClassException` that names the class, the method and the parameter. Earlier versions logged a line and left the command out.
+:::
+
+If one broken command should not keep the others from loading, catch the exception for each command:
+
+```java
+for (Object command : List.of(new HomeCommand(), new WarpCommand())) {
+    try {
+        imperat.registerCommand(command);
+    } catch (InvalidCommandClassException ex) {
+        getLogger().log(Level.SEVERE, "A command is not available", ex);
+    }
+}
+```
+
+The optional [annotation processor](/docs/Imperat/Annotation-Processor) finds most of these mistakes while you compile.
 
 ## Names Must Be Unique
 

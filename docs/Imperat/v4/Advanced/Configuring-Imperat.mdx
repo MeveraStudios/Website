@@ -38,9 +38,13 @@ When a pathway is executed, Imperat will check if the pathway has a specific coo
 Here's an example of how to set a global command coordinator:
 ```java
 PLATFORMIMPERAT imperat = PLATFORMIMPERAT.builder()
-    .globalCommandCoordinator(yourCustomCommandCoordinator)
+    .globalCoordinator(yourCustomCommandCoordinator)
     .build();
 ```
+
+:::info{label="Changed in 4.5.0"}
+`globalCoordinator(...)` was ignored in earlier versions, so every command without `@Async` ran on the calling thread. It takes effect now. If your builder already sets one, check that your commands may run there. On Bukkit, for example, most of the API only works on the main thread.
+:::
 
 Feel free to create your own custom command coordinators
  to define how commands should be executed in your platform, 
@@ -74,44 +78,44 @@ PLATFORMIMPERAT imperat = PLATFORMIMPERAT.builder()
     .build();
 ```
 
-## Middle Optional Argument Skipping
-<p>
-Whether to handle the skipping of consecutive optional argument <b>during execution</b>
-For example if you have `/test [a] [b]` where parameter 'a' is of type String
-and parameter 'b' is of type Integer.
-if you enter `/test 1` while this option is enabled, it would handle this and assign
-the parameter 'b' to the value that suits its type.
-with no respect for the order of optional arguments.
-</p>
+## Suggestion Executor
 
-It's disabled by default, but you can enable it like this:
+:::info{label="Since 4.5.0"}
+`suggestionExecutor` decides on which threads Imperat computes suggestions.
+:::
+
+By default, suggestions are computed in Java's common pool, so a slow suggestion provider does not hold up the thread that asked. You can use a pool of your own instead:
+
 ```java
 PLATFORMIMPERAT imperat = PLATFORMIMPERAT.builder()
-    .handleMiddleOptionalArgSkipping(true)
+    .suggestionExecutor(Executors.newFixedThreadPool(2))
     .build();
 ```
 
-## Help Coordinator
-You can freely define the default coordinator that coordinates all of the help classes in imperat.
-By overriding the default `HelpCoordinator`, you can control two things:
-- How the help entries are fetched from the `HelpQuery` provided.
-- How the help messages are rendered and sent to the user.
+Imperat never shuts this executor down. Do that yourself when your application stops.
 
-The default `HelpCoordinator` is from the method with the empty parameters: `HelpCoordinator#create()`.
-Feel free to create your own custom `HelpCoordinator` through calling `HelpCoordinator#create(TreeHelpVisitor<S>, HelpLayoutRenderer<S, C>)` and providing your own implementations of the `TreeHelpVisitor` and `HelpLayoutRenderer` interfaces,
-to control how help entries are fetched and how help messages are rendered and sent to the user.
+If all your providers answer from memory, `Runnable::run` is faster, because it computes the suggestions on the thread that asks:
 
-Here's an example of registering a custom `HelpCoordinator`:
 ```java
 PLATFORMIMPERAT imperat = PLATFORMIMPERAT.builder()
-    .helpCoordinator(yourCustomHelpCoordinator)
+    .suggestionExecutor(Runnable::run)
     .build();
 ```
 
-### Modifying the coordination steps.
-You can override the method `HelpCoordinator#showHelp`. if you want to heavily modify how the help coordination process works,
- for example, if you want to add some extra steps to the coordination process, or if you want to change how the help query is processed before fetching the help entries, etc...
+:::danger{label="READ THIS"}
+With `Runnable::run`, a slow provider blocks the thread that asks. On a game server this can be the main thread, and then the whole server freezes. On Discord it is the thread that receives all events. Never use an executor that hands tasks to the main thread of a server either, because that thread may be waiting for the suggestions.
+:::
 
+See [Suggestions](/docs/Imperat/Suggestions) for providers that need time, such as a database lookup.
+
+## String Mode
+`stringMode(...)` decides which quotes every `String` argument accepts. It is explained in [String Modes](/docs/Imperat/String-Modes).
+
+## Responses and Translations
+`response(...)`, `contextualResponse(...)` and `responseContentResolver(...)` change the texts that Imperat sends, also per player or language. They are explained in the [Responses Guide](/docs/Imperat/Responses%20Guide).
+
+## Cooldown Storage
+`cooldownStorage(...)` decides where cooldowns are kept, for example in a database that several servers share. It is explained in [@Cooldown](/docs/Imperat/@Cooldown).
 
 ## Context Factory
 The context factory is responsible for creating new instances of `CommandContext` for pre-processing, 
@@ -130,9 +134,9 @@ public class YourCustomContextFactory extends ContextFactory<PLATFORMSOURCE> {
 
     @Override
     public CommandContext<PLATFORMSOURCE> createContext(
-            @NotNull Imperat<S> imperat,
-            @NotNull S source,
-            Command<S> command,
+            @NotNull Imperat<PLATFORMSOURCE> imperat,
+            @NotNull PLATFORMSOURCE source,
+            Command<PLATFORMSOURCE> command,
             @NotNull String label,
             @NotNull ArgumentInput queue
     ) {
@@ -142,9 +146,9 @@ public class YourCustomContextFactory extends ContextFactory<PLATFORMSOURCE> {
 
     @Override
     public ExecutionContext<PLATFORMSOURCE> createExecutionContext(
-            @NotNull CommandContext<S> plainContext,
-            @NotNull CommandPathway<S> pathway,
-            @NotNull Command<S> lastCommand
+            @NotNull CommandContext<PLATFORMSOURCE> plainContext,
+            @Nullable CommandPathway<PLATFORMSOURCE> pathway,
+            @NotNull Command<PLATFORMSOURCE> lastCommand
     ) {
         // Create and return a custom ExecutionContext instance
         return new YourCustomExecutionContext(plainContext, pathway, lastCommand);
@@ -152,9 +156,9 @@ public class YourCustomContextFactory extends ContextFactory<PLATFORMSOURCE> {
 
     @Override
     public SuggestionContext<PLATFORMSOURCE> createSuggestionContext(
-            @NotNull Imperat<S> imperat,
-            @NotNull S source,
-            @NotNull Command<S> command,
+            @NotNull Imperat<PLATFORMSOURCE> imperat,
+            @NotNull PLATFORMSOURCE source,
+            @NotNull Command<PLATFORMSOURCE> command,
             @NotNull String label,
             @NotNull ArgumentInput queue
     ) {
@@ -197,7 +201,10 @@ However, you can provide your own implementation of the event bus to integrate w
 Here's an example of how to set a custom event bus:
 ```java
 PLATFORMIMPERAT imperat = PLATFORMIMPERAT.builder()
-    .eventBus(EventBus.builder().exceptionHandler(yourExceptionHandler).executorService(yourExecutorService))
+    .eventBus(EventBus.builder()
+        .exceptionHandler(yourExceptionHandler)
+        .executorService(yourExecutorService)
+        .build())
     .build();
 ```
 
@@ -206,7 +213,7 @@ By default, Imperat stores registered commands in an in-memory map keyed by lowe
 That works for the overwhelming majority of cases, but some embedders need something else — persistence across restarts, distributed lookups across nodes, or audit logging on every register/unregister call.
 
 For those cases, `BaseImperat` accepts a custom `CommandRegistry<S>` implementation through its second constructor.
-Subclass your platform's `Imperat` and forward your registry of choice:
+Use it for a platform of your own, by extending `BaseImperat` and forwarding your registry of choice:
 
 ```java
 public final class MyImperat extends BaseImperat<MyCommandSource> {
@@ -215,7 +222,25 @@ public final class MyImperat extends BaseImperat<MyCommandSource> {
         super(config, registry);
     }
 
-    // platform overrides...
+    @Override
+    public Object getPlatform() {
+        return myPlatform;
+    }
+
+    @Override
+    public void shutdownPlatform() {
+        // release what belongs to your platform
+    }
+
+    @Override
+    public MyCommandSource wrapSender(Object sender) {
+        return new MyCommandSource(sender);
+    }
+
+    @Override
+    public MyCommandSource createDummySender() {
+        return new MyCommandSource(null);
+    }
 }
 ```
 
